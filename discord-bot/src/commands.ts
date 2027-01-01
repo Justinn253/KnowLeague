@@ -146,7 +146,7 @@ function createCollectionsCommand() {
       .setDescription('Set one to ten collection entries as the first slots, in order.')))
     .addSubcommand((subcommand) => addSkinIdOption(subcommand
       .setName('gamble')
-      .setDescription('Destroy your skin for a 25-65% chance at a new claimable drop.')))
+      .setDescription('Risk a collection entry for a 25–65% chance to win a skin directly into your collection.')))
     .addSubcommand((subcommand) => subcommand
       .setName('search')
       .setDescription('Preview a catalogue skin; the result cannot be claimed.')

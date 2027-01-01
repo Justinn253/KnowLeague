@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
   AttachmentBuilder,
@@ -27,7 +28,7 @@ type CatalogSkin = {
 };
 
 export type CollectionSpawnType = 'item' | 'rune' | 'skin';
-type CollectionRarity = 'Common' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic';
+type CollectionRarity = 'Common' | 'Epic' | 'Legendary' | 'Mythic';
 
 type CollectionItemCatalogEntry = {
   catalogId: string;
@@ -228,10 +229,9 @@ type SummonedSkinDrop = ReservedSkinDrop & {
 };
 
 type GambledSkinDrop = {
-  drop_id: number | null;
-  expires_at: string | null;
+  claimed_at: string | null;
   new_skin_code: number | null;
-  outcome: 'blocked' | 'lost' | 'spawned';
+  outcome: 'blocked' | 'lost' | 'claimed';
   skin_name: string;
   success_chance_percent: number | null;
 };
@@ -280,7 +280,8 @@ const RARITY_ALIASES: Record<string, string> = {
   kLegendary: 'Legendary',
   kMythic: 'Mythic',
   kNoRarity: 'Common',
-  kRare: 'Rare',
+  kRare: 'Common',
+  Rare: 'Common',
   kTranscendent: 'Transcendent',
   kUltimate: 'Ultimate',
 };
@@ -290,18 +291,17 @@ const RARITY_COLORS: Record<string, number> = {
   Exalted: 0xF43F5E,
   Legendary: 0xF59E0B,
   Mythic: 0xEC4899,
-  Rare: 0x38BDF8,
   Transcendent: 0xF97316,
   Ultimate: 0x14B8A6,
 };
 const COLLECTION_TIER_RARITIES: Record<number, CollectionRarity> = {
   1: 'Common',
-  2: 'Rare',
+  2: 'Common',
   3: 'Epic',
   4: 'Legendary',
   5: 'Mythic',
 };
-const SUMMON_UPGRADE_RARITIES = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'] as const;
+const SUMMON_UPGRADE_RARITIES = ['Common', 'Epic', 'Legendary', 'Mythic'] as const;
 const AUTOMATIC_COLLECTION_CATEGORY_WEIGHTS: Readonly<Record<CollectionSpawnType, number>> = {
   item: 25,
   rune: 25,
@@ -333,15 +333,23 @@ function loadSkinCatalog() {
   if (catalogCache) return catalogCache;
   const catalogUrl = new URL('../../data/catalogs/skin-items.json', import.meta.url);
   const parsed = JSON.parse(readFileSync(catalogUrl, 'utf8')) as CatalogSkin[];
-  catalogCache = parsed.filter((skin) => (
+  // Keep the shared daily games' catalogue stable. A future shared refresh
+  // may include these releases, so merge by Riot ID before drawing.
+  const additionsUrl = new URL('../../data/catalogs/discord-collection-skins.json', import.meta.url);
+  const additions = JSON.parse(readFileSync(additionsUrl, 'utf8')) as CatalogSkin[];
+  const byId = new Map(parsed.map((skin) => [skin.id, skin]));
+  for (const skin of additions) {
+    if (!byId.get(skin.id)?.releaseDate) byId.set(skin.id, skin);
+  }
+  catalogCache = [...byId.values()].filter((skin) => (
     /^\d{1,20}$/.test(skin.id)
     && Boolean(skin.answer)
     && Boolean(skin.champion)
     && /^https:\/\//.test(skin.imageUrl)
     && /^\d{4}-\d{2}-\d{2}$/.test(skin.releaseDate)
     && Boolean(skin.skinLine)
-    && ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Ultimate', 'Transcendent', 'Exalted'].includes(normalizeRarity(skin.rarity))
-  ));
+    && ['Common', 'Epic', 'Legendary', 'Mythic', 'Ultimate', 'Exalted', 'Transcendent'].includes(normalizeRarity(skin.rarity))
+  )).map((skin) => ({ ...skin, rarity: normalizeRarity(skin.rarity) }));
   if (!catalogCache.length) {
     throw new Error('The generated skin catalogue has no claimable skins.');
   }
@@ -466,146 +474,114 @@ function collectionEntryMetadata(entry: CollectionCatalogEntry): CollectionMetad
   return {};
 }
 
-function getCollectionEntryCatalog(type: CollectionSpawnType): readonly CollectionCatalogEntry[] {
+export function getCollectionEntryCatalog(type: CollectionSpawnType): readonly CollectionCatalogEntry[] {
   if (type === 'item') return loadCollectionItemCatalog();
   if (type === 'rune') return loadCollectionRuneCatalog();
   return loadSkinCatalog();
 }
 
-function chooseWeightedRarity<T>(
-  rarityWeights: ReadonlyMap<string, number>,
+function pickWeighted<T>(choices: readonly T[], weight: (choice: T) => number, roll: (limit: number) => number) {
+  const total = choices.reduce((sum, choice) => sum + weight(choice), 0);
+  if (total <= 0) throw new Error('No available collection entries have a positive weight.');
+  let ticket = roll(total);
+  for (const choice of choices) {
+    ticket -= weight(choice);
+    if (ticket < 0) return choice;
+  }
+  throw new Error('Collection roll was outside its weight range.');
+}
+
+// Give each available rarity its configured weight once, then choose
+// uniformly within it. Locked entries never contribute a second ticket.
+export function collectionRarityPools<T extends { rarity: string }>(
   catalog: readonly T[],
-  getRarity: (entry: T) => string,
-  unavailableErrorMessage: string,
+  weights: ReadonlyMap<string, number>,
+  luckyLevel = 0,
 ) {
-  const availableRarities = [...new Set(catalog.map((entry) => getRarity(entry)))];
-  const candidates = availableRarities
-    .map((rarity) => ({ rarity, weight: rarityWeights.get(rarity) ?? 0 }))
-    .filter((candidate) => candidate.weight > 0);
-  const totalWeight = candidates.reduce((total, candidate) => total + candidate.weight, 0);
-  if (totalWeight <= 0) {
-    throw new Error(unavailableErrorMessage);
+  const groups = new Map<string, { entries: T[]; weight: number }>();
+  for (const entry of catalog) {
+    const rarity = normalizeRarity(entry.rarity);
+    const weight = weights.get(rarity) ?? 0;
+    if (weight <= 0) continue;
+    // Keep hundredths of a weight and hundredths of a Lucky roll as
+    // separate factors so even a 0.01 weight yields integer tickets.
+    const group = groups.get(rarity);
+    if (group) group.entries.push(entry);
+    else groups.set(rarity, { entries: [entry], weight: Math.round(weight * 100) * 100 });
   }
-  let selection = Math.random() * totalWeight;
-  for (const candidate of candidates) {
-    selection -= candidate.weight;
-    if (selection < 0) return candidate.rarity;
+
+  // Work downwards so an upgraded roll can never get a second upgrade.
+  if (luckyLevel > 0) {
+    for (let index = SUMMON_UPGRADE_RARITIES.length - 1; index > 0; index--) {
+      const from = groups.get(SUMMON_UPGRADE_RARITIES[index - 1]);
+      const to = groups.get(SUMMON_UPGRADE_RARITIES[index]);
+      if (!from || !to) continue;
+      const upgraded = (from.weight / 100) * Math.min(100, luckyLevel);
+      from.weight -= upgraded;
+      to.weight += upgraded;
+    }
   }
-  return candidates[candidates.length - 1]!.rarity;
+  return [...groups.values()];
 }
 
-function chooseWeightedSkin(rarityWeights: ReadonlyMap<string, number>, catalog: readonly CatalogSkin[] = loadSkinCatalog()) {
-  const rarity = chooseWeightedRarity(
-    rarityWeights,
-    catalog,
-    (skin) => normalizeRarity(skin.rarity),
-    'Skin-claim rarity settings do not include a positive eligible weight.',
-  );
-  const candidates = catalog.filter((skin) => normalizeRarity(skin.rarity) === rarity);
-  return candidates[Math.floor(Math.random() * candidates.length)]!;
-}
-
-function chooseWeightedCollectionEntry<T extends CollectionItemCatalogEntry | CollectionRuneCatalogEntry>(
-  rarityWeights: ReadonlyMap<string, number>,
-  catalog: readonly T[],
+export function drawCollectionEntry<T>(
+  pools: readonly { entries: T[]; weight: number }[],
+  roll: (limit: number) => number = randomInt,
 ) {
-  const rarity = chooseWeightedRarity(
-    rarityWeights,
-    catalog,
-    (entry) => entry.rarity,
-    'Collection rarity settings do not include a positive eligible weight for this entry type.',
-  );
-  const candidates = catalog.filter((entry) => entry.rarity === rarity);
-  return candidates[Math.floor(Math.random() * candidates.length)]!;
+  const group = pickWeighted(pools, (pool) => pool.weight, roll);
+  const total = pools.reduce((sum, pool) => sum + pool.weight, 0);
+  return { entry: group.entries[roll(group.entries.length)]!, raritySpawnPercent: 100 * group.weight / total };
 }
 
-function chooseAutomaticCollectionCategory(types: readonly CollectionSpawnType[]) {
-  const totalWeight = types.reduce((total, type) => total + AUTOMATIC_COLLECTION_CATEGORY_WEIGHTS[type], 0);
-  let selection = Math.random() * totalWeight;
-  for (const type of types) {
-    selection -= AUTOMATIC_COLLECTION_CATEGORY_WEIGHTS[type];
-    if (selection < 0) return type;
+async function getLockedCatalogIds(config: DiscordBotConfig) {
+  const locked = new Set<string>();
+  const pageSize = 500;
+  const supabase = createBotServiceClient(config);
+  let cursor: string | undefined;
+  // Keyset pagination keeps larger guilds from silently hitting the API row limit.
+  for (;;) {
+    let query = supabase.from('discord_skin_claim_catalog_locks')
+      .select('skin_catalog_id', { count: 'exact' })
+      .eq('guild_id', config.guildId)
+      .order('skin_catalog_id')
+      .limit(pageSize);
+    if (cursor) query = query.gt('skin_catalog_id', cursor);
+    const { data, error, count } = await query.returns<SkinClaimCatalogLockRow[]>();
+    if (error) throw new Error(`Unable to load claimed Discord collection entries: ${error.message}`);
+    if (!data?.length) break;
+    for (const entry of data) locked.add(entry.skin_catalog_id);
+    if (data.length >= (count ?? pageSize + 1)) break;
+    cursor = data[data.length - 1]!.skin_catalog_id;
   }
-  return types[types.length - 1]!;
+  return locked;
 }
 
-async function chooseAvailableWeightedSkin(config: DiscordBotConfig, rarityWeights: ReadonlyMap<string, number>) {
-  const { data, error } = await createBotServiceClient(config)
-    .from('discord_skin_claim_catalog_locks')
-    .select('skin_catalog_id')
-    .eq('guild_id', config.guildId)
-    .returns<SkinClaimCatalogLockRow[]>();
-  if (error) throw new Error(`Unable to load claimed Discord collection skins: ${error.message}`);
-
-  const lockedCatalogIds = new Set((data ?? []).map((entry) => entry.skin_catalog_id));
-  const catalog = loadSkinCatalog().filter((skin) => !lockedCatalogIds.has(skin.id));
+async function chooseAvailableWeightedSkin(config: DiscordBotConfig, weights: ReadonlyMap<string, number>, luckyLevel = 0) {
+  const locked = await getLockedCatalogIds(config);
+  const catalog = loadSkinCatalog().filter((skin) => !locked.has(skin.id));
   if (!catalog.length) throw new Error('Every skin in the local KnowLeague catalogue is already in a collection.');
-  return { catalog, skin: chooseWeightedSkin(rarityWeights, catalog) };
+  return drawCollectionEntry(collectionRarityPools(catalog, weights, luckyLevel));
 }
 
 async function chooseAvailableCollectionEntry(
   config: DiscordBotConfig,
   requestedType: CollectionSpawnType | undefined,
-  rarityWeights: ReadonlyMap<string, number>,
+  weights: ReadonlyMap<string, number>,
 ) {
-  const { data, error } = await createBotServiceClient(config)
-    .from('discord_skin_claim_catalog_locks')
-    .select('skin_catalog_id')
-    .eq('guild_id', config.guildId)
-    .returns<SkinClaimCatalogLockRow[]>();
-  if (error) throw new Error(`Unable to load claimed Discord collection entries: ${error.message}`);
+  const locked = await getLockedCatalogIds(config);
+  const types: CollectionSpawnType[] = requestedType ? [requestedType] : ['skin', 'item', 'rune'];
+  const choices = types.map((type) => {
+    const catalog = getCollectionEntryCatalog(type).filter((entry) => !locked.has(collectionCatalogId(entry)));
+    return { type, pools: collectionRarityPools(catalog, weights) };
+  }).filter(({ pools }) => pools.length > 0);
 
-  const lockedCatalogIds = new Set((data ?? []).map((entry) => entry.skin_catalog_id));
-  const eligibleCatalogues = (requestedType
-    ? [requestedType]
-    : ['skin', 'item', 'rune'] as CollectionSpawnType[])
-    .map((type) => ({
-      catalog: getCollectionEntryCatalog(type).filter((entry) => !lockedCatalogIds.has(collectionCatalogId(entry))),
-      type,
-    }))
-    .filter(({ catalog, type }) => catalog.some((entry) => (
-      type === 'skin'
-        ? (rarityWeights.get(normalizeRarity((entry as CatalogSkin).rarity)) ?? 0) > 0
-        : (rarityWeights.get((entry as CollectionItemCatalogEntry | CollectionRuneCatalogEntry).rarity) ?? 0) > 0
-    )));
-
-  if (eligibleCatalogues.length) {
-    const selectedType = requestedType
-      ? requestedType
-      : chooseAutomaticCollectionCategory(eligibleCatalogues.map(({ type }) => type));
-    const selected = eligibleCatalogues.find(({ type }) => type === selectedType);
-    if (!selected) throw new Error('No eligible collection category was available.');
-
-    if (selectedType === 'skin') {
-      const skinCatalog = selected.catalog as CatalogSkin[];
-      return {
-        entry: chooseWeightedSkin(rarityWeights, skinCatalog),
-        collectionCatalog: null,
-        skinCatalog,
-      };
-    }
-    const collectionCatalog = selected.catalog as (CollectionItemCatalogEntry | CollectionRuneCatalogEntry)[];
-    return {
-      entry: chooseWeightedCollectionEntry(rarityWeights, collectionCatalog),
-      collectionCatalog,
-      skinCatalog: null,
-    };
+  if (!choices.length) {
+    throw new Error(requestedType
+      ? `No eligible ${collectionTypeLabel(requestedType)} is available with the current rarity weights.`
+      : 'No eligible collection entries are available with the current rarity weights.');
   }
-
-  throw new Error(requestedType
-    ? `Every ${collectionTypeLabel(requestedType)} in the local KnowLeague catalogue is already in a collection.`
-    : 'Every collection entry in the local KnowLeague catalogues is already claimed.');
-}
-
-function maybeUpgradeSummonedSkin(skin: CatalogSkin, catalog: readonly CatalogSkin[], luckyLevel: number) {
-  if (luckyLevel <= 0 || Math.random() * 100 >= luckyLevel) return skin;
-  const rarityIndex = SUMMON_UPGRADE_RARITIES.indexOf(normalizeRarity(skin.rarity) as (typeof SUMMON_UPGRADE_RARITIES)[number]);
-  if (rarityIndex < 0 || rarityIndex >= SUMMON_UPGRADE_RARITIES.length - 1) return skin;
-  const upgradedRarity = SUMMON_UPGRADE_RARITIES[rarityIndex + 1];
-  const upgradedCandidates = catalog.filter((candidate) => normalizeRarity(candidate.rarity) === upgradedRarity);
-  return upgradedCandidates.length
-    ? upgradedCandidates[Math.floor(Math.random() * upgradedCandidates.length)]!
-    : skin;
+  const selected = pickWeighted(choices, ({ type }) => AUTOMATIC_COLLECTION_CATEGORY_WEIGHTS[type], randomInt);
+  return drawCollectionEntry(selected.pools);
 }
 
 async function getCollectionFishingSkillLevels(config: DiscordBotConfig, discordUserId: string) {
@@ -619,48 +595,12 @@ async function getCollectionFishingSkillLevels(config: DiscordBotConfig, discord
   return levels;
 }
 
-export function calculateSkinRaritySpawnPercent(
-  rarity: string,
-  rarityWeights: ReadonlyMap<string, number>,
-  catalog: readonly Pick<CatalogSkin, 'rarity'>[] = loadSkinCatalog(),
-) {
-  const targetRarity = normalizeRarity(rarity);
-  const availableRarities = new Set(catalog.map((skin) => normalizeRarity(skin.rarity)));
-  const totalWeight = [...availableRarities].reduce((total, currentRarity) => total + Math.max(0, rarityWeights.get(currentRarity) ?? 0), 0);
-  const rarityWeight = availableRarities.has(targetRarity) ? Math.max(0, rarityWeights.get(targetRarity) ?? 0) : 0;
 
-  return totalWeight > 0 ? (rarityWeight / totalWeight) * 100 : 0;
-}
-
-function calculateCollectionRaritySpawnPercent(
-  rarity: string,
-  rarityWeights: ReadonlyMap<string, number>,
-  catalog: readonly (CollectionItemCatalogEntry | CollectionRuneCatalogEntry)[],
-) {
-  const targetRarity = normalizeRarity(rarity);
-  const availableRarities = new Set(catalog.map((entry) => entry.rarity));
-  const totalWeight = [...availableRarities].reduce((total, currentRarity) => total + Math.max(0, rarityWeights.get(currentRarity) ?? 0), 0);
-  const rarityWeight = availableRarities.has(targetRarity as CollectionRarity) ? Math.max(0, rarityWeights.get(targetRarity) ?? 0) : 0;
-  return totalWeight > 0 ? (rarityWeight / totalWeight) * 100 : 0;
-}
-
-function calculateClaimedDropRaritySpawnPercent(
-  drop: Pick<ClaimedSkinDrop, 'collection_type' | 'collection_tier' | 'rarity'>,
-  rarityWeights: ReadonlyMap<string, number>,
-) {
-  if (drop.collection_type === 'item' || drop.collection_type === 'rune') {
-    return calculateCollectionRaritySpawnPercent(
-      collectionDropRarity(drop),
-      rarityWeights,
-      getCollectionEntryCatalog(drop.collection_type) as (CollectionItemCatalogEntry | CollectionRuneCatalogEntry)[],
-    );
-  }
-  return calculateSkinRaritySpawnPercent(drop.rarity, rarityWeights);
-}
 
 function formatRaritySpawnPercent(percent: number) {
-  if (percent > 0 && percent < 0.01) return '<0.01%';
-  return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(percent)}%`;
+  const maximumFractionDigits = percent < 0.01 ? 6 : 2;
+  if (percent > 0 && percent < 0.000001) return '<0.000001%';
+  return `${new Intl.NumberFormat('en-US', { maximumFractionDigits }).format(percent)}%`;
 }
 
 function formatSkinCode(skinCode: number) {
@@ -711,18 +651,20 @@ function getSkinDisplayImageUrl(skin: Pick<CatalogSkin, 'centeredImageUrl' | 'im
 }
 
 function getClaimedSkinDisplayImageUrl(drop: Pick<ClaimedSkinDrop, 'collection_type' | 'image_url' | 'skin_catalog_id'>) {
-  if (/^https:\/\/(?:cdn|media)\.discordapp\.com\/attachments\//.test(drop.image_url)) return drop.image_url;
-  if (drop.collection_type && drop.collection_type !== 'skin') return drop.image_url;
-  const catalogSkin = drop.skin_catalog_id
-    ? loadSkinCatalog().find((skin) => skin.id === drop.skin_catalog_id)
-    : null;
-  return catalogSkin ? getSkinDisplayImageUrl(catalogSkin) : drop.image_url;
+  // Older drops stored signed Discord attachment URLs, which can expire or
+  // disappear when the original message changes. Prefer the catalogue asset.
+  if (drop.skin_catalog_id) {
+    const entry = getCollectionEntryCatalog(drop.collection_type ?? 'skin')
+      .find((candidate) => collectionCatalogId(candidate) === drop.skin_catalog_id);
+    if (entry) return collectionEntryImageUrl(entry);
+  }
+  return drop.image_url;
 }
 
 function collectionDropRarity(drop: Pick<ClaimedSkinDrop, 'collection_tier' | 'collection_type' | 'rarity'>) {
   return drop.collection_type && drop.collection_type !== 'skin' && drop.collection_tier
     ? collectionTierRarity(drop.collection_tier)
-    : drop.rarity;
+    : normalizeRarity(drop.rarity);
 }
 
 function collectionDropColor(drop: Pick<ClaimedSkinDrop, 'collection_tier' | 'collection_type' | 'rarity'>) {
@@ -793,11 +735,13 @@ export function skinDropEmbed(
   const claimTime = presentation.claimedAt ? Math.floor(new Date(presentation.claimedAt).getTime() / 1_000) : null;
   const embed = new EmbedBuilder()
     .setColor(collectionDropColor(drop))
-    .setTitle(`${claimed ? `Claimed ${type}` : `${typeTitle} drop`} · #${formatSkinCode(drop.skin_code)}`)
+    .setTitle(claimed
+      ? `Claimed ${type} · #${formatSkinCode(drop.skin_code)}`
+      : `${typeTitle} Drop ID: ${formatSkinCode(drop.skin_code)} - React to claim`)
     .setImage(presentation.imageUrl ?? drop.image_url)
     .addFields(
       {
-        name: 'Skin',
+        name: typeTitle,
         value: `**${drop.skin_name}**\n\n**Type**\n${typeTitle}`,
         inline: true,
       },
@@ -807,15 +751,39 @@ export function skinDropEmbed(
         inline: true,
       },
     );
-  if (!collection) {
-    embed.setDescription(claimed
-      ? `<@${claimedByUserId}> claimed this ${type}${claimTime ? ` at <t:${claimTime}:F>` : ''}.`
-      : `React to this message first to add this ${type} to your collection.`);
+  if (claimed && !collection) {
+    embed.setDescription(`<@${claimedByUserId}> claimed this ${type}${claimTime ? ` at <t:${claimTime}:F>` : ''}.`);
   }
-  return embed.setFooter({ text: claimed ? 'Use /collections collection to browse the collection.' : 'The first human reaction wins.' });
+  if (claimed) embed.setFooter({ text: 'Use /collections collection to browse your claims.' });
+  return embed;
 }
 
-export function skinClaimActionButtons(ownerDiscordUserId: string, skinCode: number, disabled = false) {
+export function collectionSellLabel(amount: number | null) {
+  return amount === null ? 'Sell' : `Sell (+${amount})`;
+}
+
+export function calculateCollectionSellValue(base: number, moneyMouserLevel: number) {
+  return Math.ceil(base * (1 + moneyMouserLevel * 0.5));
+}
+
+async function getClaimSellValue(config: DiscordBotConfig, ownerId: string, rarity: string) {
+  try {
+    const [price, skills] = await Promise.all([
+      createBotServiceClient(config).from('discord_skin_claim_sell_values')
+        .select('amount').eq('guild_id', config.guildId).eq('rarity', rarity)
+        .single<Pick<CollectionSellValueRow, 'amount'>>(),
+      getCollectionFishingSkillLevels(config, ownerId),
+    ]);
+    if (price.error) throw price.error;
+    return calculateCollectionSellValue(price.data.amount, skills.money_mouser_level);
+  } catch (error) {
+    // Ownership has already committed. Keep the panel usable if pricing is unavailable.
+    console.warn('Could not display the collection sale price.', error);
+    return null;
+  }
+}
+
+export function skinClaimActionButtons(ownerDiscordUserId: string, skinCode: number, sellValue: number | null) {
   const customId = (action: 'favorite' | 'gamble' | 'sell') => (
     `${SKIN_CLAIM_ACTION_BUTTON_PREFIX}:${ownerDiscordUserId}:${skinCode}:${action}`
   );
@@ -825,18 +793,15 @@ export function skinClaimActionButtons(ownerDiscordUserId: string, skinCode: num
       new ButtonBuilder()
         .setCustomId(customId('favorite'))
         .setStyle(ButtonStyle.Success)
-        .setLabel('Favorite')
-        .setDisabled(disabled),
+        .setLabel('Favorite'),
       new ButtonBuilder()
         .setCustomId(customId('gamble'))
         .setStyle(ButtonStyle.Danger)
-        .setLabel('Gamble')
-        .setDisabled(disabled),
+        .setLabel('Gamble'),
       new ButtonBuilder()
         .setCustomId(customId('sell'))
         .setStyle(ButtonStyle.Danger)
-        .setLabel('Sell')
-        .setDisabled(disabled),
+        .setLabel(collectionSellLabel(sellValue)),
     ],
   }];
 }
@@ -907,7 +872,7 @@ function recordDropReservation(config: DiscordBotConfig) {
 function chooseEligibleChannelId(settings: SkinClaimRuntimeSettings) {
   const channelIds = [...settings.eligibleChannelIds];
   if (!channelIds.length) return null;
-  return channelIds[Math.floor(Math.random() * channelIds.length)]!;
+  return channelIds[randomInt(channelIds.length)]!;
 }
 
 async function abandonUnsentDrop(config: DiscordBotConfig, dropId: number) {
@@ -920,7 +885,7 @@ async function abandonUnsentDrop(config: DiscordBotConfig, dropId: number) {
   }
 }
 
-function toCollectionDrop(entry: CollectionCatalogEntry, reserved: ReservedSkinDrop) {
+function toCollectionDrop(entry: CollectionCatalogEntry, reserved: Pick<ReservedSkinDrop, 'skin_code'>) {
   const isSkin = entry.type === 'skin';
   return {
     champion_name: isSkin ? entry.champion : collectionTypeTitle(entry.type),
@@ -936,47 +901,29 @@ function toCollectionDrop(entry: CollectionCatalogEntry, reserved: ReservedSkinD
   };
 }
 
-type ReservedDropMessageTarget = {
-  content: string;
-  message: Message;
-};
-
 async function sendReservedSkinDrop(
   config: DiscordBotConfig,
   guild: Guild,
   channelId: string,
   entry: CollectionCatalogEntry,
   reserved: ReservedSkinDrop,
-  raritySpawnPercent?: number,
-  target?: ReservedDropMessageTarget,
+  raritySpawnPercent: number,
 ) {
   try {
-    const channel = target ? null : await guild.channels.fetch(channelId);
+    const channel = await guild.channels.fetch(channelId);
+    if (!channel?.isSendable()) {
+      await abandonUnsentDrop(config, reserved.drop_id);
+      console.error('Discord skin-claim drop could not use its configured channel.');
+      return false;
+    }
     const expiresAtSeconds = Math.floor(new Date(reserved.expires_at).getTime() / 1_000);
     const drop = toCollectionDrop(entry, reserved);
     const image = await getDiscordDropImageAttachment(drop.image_url, drop.skin_code);
-    const content = `${target ? `${target.content}\n` : ''}React to claim this ${collectionTypeLabel(entry.type)}. Will expire <t:${expiresAtSeconds}:R>.`;
-    let message: Message;
-    if (target) {
-      message = await target.message.edit({
-        attachments: [],
-        components: [],
-        content,
-        embeds: [skinDropEmbed(drop, undefined, false, raritySpawnPercent, { imageUrl: image?.imageUrl })],
-        ...(image ? { files: [image.attachment] } : {}),
-      });
-    } else {
-      if (!channel?.isSendable()) {
-        await abandonUnsentDrop(config, reserved.drop_id);
-        console.error('Discord skin-claim drop could not use its configured channel.');
-        return false;
-      }
-      message = await channel.send({
-        content,
-        embeds: [skinDropEmbed(drop, undefined, false, raritySpawnPercent, { imageUrl: image?.imageUrl })],
-        ...(image ? { files: [image.attachment] } : {}),
-      });
-    }
+    const message = await channel.send({
+      content: `Expires <t:${expiresAtSeconds}:R>.`,
+      embeds: [skinDropEmbed(drop, undefined, false, raritySpawnPercent, { imageUrl: image?.imageUrl })],
+      ...(image ? { files: [image.attachment] } : {}),
+    });
     const supabase = createBotServiceClient(config);
     const { error: attachError } = await supabase.rpc('attach_discord_skin_claim_message', {
       p_drop_id: reserved.drop_id,
@@ -984,26 +931,8 @@ async function sendReservedSkinDrop(
       p_message_id: message.id,
     });
     if (attachError) {
-      if (target) {
-        await message.edit({ attachments: [], components: [], content: `${target.content}\nThe new drop could not be opened. Your collection entry was not restored; contact a Collection admin.`, embeds: [] }).catch(() => undefined);
-      } else {
-        await message.delete().catch(() => undefined);
-      }
+      await message.delete().catch(() => undefined);
       throw new Error(`Unable to attach Discord skin-claim message: ${attachError.message}`);
-    }
-    const hostedImageUrl = image
-      ? message.attachments.find((attachment) => attachment.name === image.attachment.name)?.url
-      : null;
-    if (hostedImageUrl) {
-      const { error: imageUpdateError } = await supabase
-        .from('discord_skin_claim_drops')
-        .update({ image_url: hostedImageUrl })
-        .eq('guild_id', config.guildId)
-        .eq('id', reserved.drop_id)
-        .eq('status', 'pending');
-      if (imageUpdateError) {
-        console.warn('Discord skin-claim drop image could not be saved to the Discord CDN URL.', imageUpdateError);
-      }
     }
     return true;
   } catch (error) {
@@ -1012,64 +941,37 @@ async function sendReservedSkinDrop(
   }
 }
 
-async function reserveAndSendSkinDrop(
+async function reserveAndSendCollectionDrop(
   config: DiscordBotConfig,
   guild: Guild,
   channelId: string,
   triggerType: 'manual' | 'message' | 'timer',
-  settings: SkinClaimRuntimeSettings,
-  selectedSkin?: { catalog: CatalogSkin[]; skin: CatalogSkin },
+  selection: { entry: CollectionCatalogEntry; raritySpawnPercent: number },
 ) {
-  const { catalog, skin } = selectedSkin ?? await chooseAvailableWeightedSkin(config, settings.rarityWeights);
-  const dropArguments = {
-    p_channel_id: channelId,
-    p_champion_name: skin.champion,
-    p_guild_id: config.guildId,
-    p_image_url: getSkinDisplayImageUrl(skin),
-    p_rarity: normalizeRarity(skin.rarity),
-    p_release_date: skin.releaseDate,
-    p_skin_catalog_id: skin.id,
-    p_skin_line: skin.skinLine,
-    p_skin_name: skin.answer,
-  };
+  const { entry, raritySpawnPercent } = selection;
+  const manual = triggerType === 'manual';
   const supabase = createBotServiceClient(config);
-  const { data, error } = triggerType === 'manual'
-    ? await supabase.rpc('force_reserve_discord_skin_claim_drop', dropArguments)
-    : await supabase.rpc('reserve_discord_skin_claim_drop', { ...dropArguments, p_trigger_type: triggerType });
-  if (error) throw new Error(`Unable to reserve Discord skin-claim drop: ${error.message}`);
+  const trigger = manual ? {} : { p_trigger_type: triggerType };
+  const { data, error } = entry.type === 'skin'
+    ? await supabase.rpc(manual ? 'force_reserve_discord_skin_claim_drop' : 'reserve_discord_skin_claim_drop', {
+      ...skinDropArguments(config, channelId, entry),
+      ...trigger,
+    })
+    : await supabase.rpc(manual ? 'force_reserve_discord_collection_drop' : 'reserve_discord_collection_drop', {
+      p_catalog_id: collectionCatalogId(entry),
+      p_channel_id: channelId,
+      p_collection_metadata: collectionEntryMetadata(entry),
+      p_collection_tier: entry.tier,
+      p_collection_type: entry.type,
+      p_guild_id: config.guildId,
+      p_image_url: entry.imageUrl,
+      p_name: entry.name,
+      ...trigger,
+    });
+  if (error) throw new Error(`Unable to reserve Discord collection ${entry.type} drop: ${error.message}`);
   const reserved = getFirstResult(data as ReservedSkinDrop | ReservedSkinDrop[] | null);
   if (!reserved) return false;
-  if (triggerType !== 'manual') recordDropReservation(config);
-  return sendReservedSkinDrop(
-    config,
-    guild,
-    channelId,
-    skin,
-    reserved,
-    calculateSkinRaritySpawnPercent(skin.rarity, settings.rarityWeights, catalog),
-  );
-}
-
-async function reserveAndSendCollectionEntryDrop(
-  config: DiscordBotConfig,
-  guild: Guild,
-  channelId: string,
-  entry: Exclude<CollectionCatalogEntry, CatalogSkin>,
-  raritySpawnPercent: number,
-) {
-  const { data, error } = await createBotServiceClient(config).rpc('force_reserve_discord_collection_drop', {
-    p_catalog_id: collectionCatalogId(entry),
-    p_channel_id: channelId,
-    p_collection_metadata: collectionEntryMetadata(entry),
-    p_collection_tier: entry.tier,
-    p_collection_type: entry.type,
-    p_guild_id: config.guildId,
-    p_image_url: entry.imageUrl,
-    p_name: entry.name,
-  });
-  if (error) throw new Error(`Unable to reserve Discord collection ${collectionTypeLabel(entry.type)} drop: ${error.message}`);
-  const reserved = getFirstResult(data as ReservedSkinDrop | ReservedSkinDrop[] | null);
-  if (!reserved) return false;
+  if (!manual) recordDropReservation(config);
   return sendReservedSkinDrop(config, guild, channelId, entry, reserved, raritySpawnPercent);
 }
 
@@ -1081,37 +983,7 @@ async function reserveAndSendAutomaticCollectionDrop(
   settings: SkinClaimRuntimeSettings,
 ) {
   const selection = await chooseAvailableCollectionEntry(config, undefined, settings.rarityWeights);
-  if (selection.entry.type === 'skin') {
-    return reserveAndSendSkinDrop(config, guild, channelId, triggerType, settings, {
-      catalog: selection.skinCatalog!,
-      skin: selection.entry,
-    });
-  }
-
-  const entry = selection.entry;
-  const { data, error } = await createBotServiceClient(config).rpc('reserve_discord_collection_drop', {
-    p_catalog_id: collectionCatalogId(entry),
-    p_channel_id: channelId,
-    p_collection_metadata: collectionEntryMetadata(entry),
-    p_collection_tier: entry.tier,
-    p_collection_type: entry.type,
-    p_guild_id: config.guildId,
-    p_image_url: entry.imageUrl,
-    p_name: entry.name,
-    p_trigger_type: triggerType,
-  });
-  if (error) throw new Error(`Unable to reserve automatic Discord collection ${collectionTypeLabel(entry.type)} drop: ${error.message}`);
-  const reserved = getFirstResult(data as ReservedSkinDrop | ReservedSkinDrop[] | null);
-  if (!reserved) return false;
-  recordDropReservation(config);
-  return sendReservedSkinDrop(
-    config,
-    guild,
-    channelId,
-    entry,
-    reserved,
-    calculateCollectionRaritySpawnPercent(entry.rarity, settings.rarityWeights, selection.collectionCatalog!),
-  );
+  return reserveAndSendCollectionDrop(config, guild, channelId, triggerType, selection);
 }
 
 export type SkinClaimSpawnResult = {
@@ -1136,22 +1008,7 @@ export async function forceSkinClaimDrop(
   if (!settings.enabled) return { status: 'disabled' };
 
   const selection = await chooseAvailableCollectionEntry(config, requestedType, settings.rarityWeights);
-  const spawned = selection.entry.type === 'skin'
-    ? await reserveAndSendSkinDrop(config, guild, channelId, 'manual', settings, {
-      catalog: selection.skinCatalog!,
-      skin: selection.entry,
-    })
-    : await reserveAndSendCollectionEntryDrop(
-      config,
-      guild,
-      channelId,
-      selection.entry,
-      calculateCollectionRaritySpawnPercent(
-        selection.entry.rarity,
-        settings.rarityWeights,
-        selection.collectionCatalog!,
-      ),
-    );
+  const spawned = await reserveAndSendCollectionDrop(config, guild, channelId, 'manual', selection);
   return spawned
     ? { channelId, collectionType: selection.entry.type, status: 'spawned' }
     : { status: 'active-drop' };
@@ -1224,9 +1081,7 @@ export async function summonSkinClaimDrop(
   if (!settings.eligibleChannelIds.has(channelId)) return { status: 'not-configured' };
 
   const skillLevels = await getCollectionFishingSkillLevels(config, discordUserId);
-  const availableSkin = await chooseAvailableWeightedSkin(config, settings.rarityWeights);
-  const { catalog } = availableSkin;
-  const skin = maybeUpgradeSummonedSkin(availableSkin.skin, catalog, skillLevels.lucky_level);
+  const { entry: skin, raritySpawnPercent } = await chooseAvailableWeightedSkin(config, settings.rarityWeights, skillLevels.lucky_level);
   const { data, error } = await createBotServiceClient(config).rpc('summon_discord_skin_claim_drop', {
     ...skinDropArguments(config, channelId, skin),
     p_discord_user_id: discordUserId,
@@ -1249,62 +1104,72 @@ export async function summonSkinClaimDrop(
     channelId,
     skin,
     reserved,
-    calculateSkinRaritySpawnPercent(skin.rarity, settings.rarityWeights, catalog),
+    raritySpawnPercent,
   );
   return spawned
     ? { availableAt: reserved.available_at, channelId, cost: reserved.charged_cost, remainingBalance: reserved.remaining_balance, status: 'spawned' }
     : { status: 'active-drop' };
 }
 
-export type GambleSkinClaimResult = {
-  successChancePercent?: number;
-  status: 'active-drop' | 'lost' | 'not-configured' | 'spawned';
-  skinName?: string;
-};
+async function buildClaimedDropPanel(
+  config: DiscordBotConfig,
+  drop: Omit<ClaimedSkinDrop, 'claimed'>,
+  ownerId: string,
+  claimedAt: string,
+  raritySpawnPercent?: number,
+) {
+  // The initial drop already cached these bytes. Bind a fresh upload to the
+  // embed in the same request, just as we do for a new gamble reward.
+  const [image, sellValue] = await Promise.all([
+    getDiscordDropImageAttachment(drop.image_url, drop.skin_code),
+    getClaimSellValue(config, ownerId, collectionDropRarity(drop)),
+  ]);
+  return {
+    embeds: [skinDropEmbed(drop, ownerId, false, raritySpawnPercent, { claimedAt, imageUrl: image?.imageUrl })],
+    components: skinClaimActionButtons(ownerId, drop.skin_code, sellValue),
+    files: image ? [image.attachment] : [],
+  };
+}
+
+export function formatGambleResult(username: string, skinName: string, skinCode: number, chance: number, won: boolean) {
+  const prefix = `**${username}** gambled **${skinName}** - #${formatSkinCode(skinCode)} at a ${chance}% chance`;
+  return won
+    ? `${prefix} and won.`
+    : `${prefix}, but no new skin spawned. **You can level up your luck using /player shop.**`;
+}
 
 export async function gambleSkinClaim(
   config: DiscordBotConfig,
-  guild: Guild,
   channelId: string,
-  discordUserId: string,
+  user: Pick<User, 'id' | 'username'>,
   skinCode: number,
-  beforeSpawn?: (result: Pick<GambleSkinClaimResult, 'skinName' | 'successChancePercent'>) => Promise<ReservedDropMessageTarget | void>,
-): Promise<GambleSkinClaimResult> {
+) {
   const settings = await getSkinClaimSettings(config, true);
-  if (!settings?.enabled || !settings.eligibleChannelIds.has(channelId)) return { status: 'not-configured' };
+  if (!settings?.enabled || !settings.eligibleChannelIds.has(channelId)) {
+    return { status: 'blocked', content: 'Skin claims are not enabled for this channel, so your skin was not consumed.' } as const;
+  }
 
-  const { catalog, skin } = await chooseAvailableWeightedSkin(config, settings.rarityWeights);
-  const { data, error } = await createBotServiceClient(config).rpc('gamble_discord_skin_claim', {
+  const { entry: skin, raritySpawnPercent } = await chooseAvailableWeightedSkin(config, settings.rarityWeights);
+  const { data, error } = await createBotServiceClient(config).rpc('gamble_and_claim_discord_skin', {
     ...skinDropArguments(config, channelId, skin),
-    p_discord_user_id: discordUserId,
+    p_discord_user_id: user.id,
     p_skin_code: skinCode,
   });
   if (error) throw new Error(`Unable to gamble Discord skin: ${error.message}`);
   const result = getFirstResult(data as GambledSkinDrop | GambledSkinDrop[] | null);
-  if (!result) return { status: 'active-drop' };
-  if (result.outcome === 'blocked') return { status: 'active-drop', skinName: result.skin_name };
-  if (result.outcome === 'lost') return { status: 'lost', skinName: result.skin_name, successChancePercent: result.success_chance_percent ?? undefined };
-  if (!result.drop_id || !result.new_skin_code || !result.expires_at) {
-    throw new Error('Skin gamble did not return its reserved drop.');
+  if (!result || result.outcome === 'blocked') {
+    return { status: 'blocked', content: 'A drop is active or unavailable. Your skin was not consumed. Try again shortly.' } as const;
   }
-  let target: ReservedDropMessageTarget | void;
-  try {
-    target = await beforeSpawn?.({
-      skinName: result.skin_name,
-      successChancePercent: result.success_chance_percent ?? undefined,
-    });
-  } catch (error) {
-    await abandonUnsentDrop(config, result.drop_id);
-    throw error;
-  }
-  const spawned = await sendReservedSkinDrop(config, guild, channelId, skin, {
-    drop_id: result.drop_id,
-    expires_at: result.expires_at,
-    skin_code: result.new_skin_code,
-  }, calculateSkinRaritySpawnPercent(skin.rarity, settings.rarityWeights, catalog), target ?? undefined);
-  return spawned
-    ? { status: 'spawned', skinName: result.skin_name, successChancePercent: result.success_chance_percent ?? undefined }
-    : { status: 'active-drop', skinName: result.skin_name };
+  const content = formatGambleResult(user.username, result.skin_name, skinCode, result.success_chance_percent ?? 25, result.outcome === 'claimed');
+  if (result.outcome === 'lost') return { status: 'lost', content } as const;
+  if (!result.new_skin_code || !result.claimed_at) throw new Error('The gamble did not return its claimed skin.');
+
+  const drop = toCollectionDrop(skin, { skin_code: result.new_skin_code });
+  return {
+    status: 'claimed' as const,
+    content,
+    panel: await buildClaimedDropPanel(config, drop, user.id, result.claimed_at, raritySpawnPercent),
+  };
 }
 
 export async function attemptSkinClaimDropFromMessage(config: DiscordBotConfig, message: Message) {
@@ -1445,24 +1310,19 @@ export async function handleSkinClaimReaction(
     }
     return;
   }
-  const settings = await getSkinClaimSettings(config);
-  const attachedImage = message.attachments.find((attachment) => attachment.name?.startsWith('collection-drop-'));
-  const claimedAt = claim.claimed_at ?? new Date().toISOString();
+  const panel = await buildClaimedDropPanel(config, claim, resolvedUser.id, claim.claimed_at ?? new Date().toISOString());
+  const original = message.embeds[0];
+  if (original?.fields.length) {
+    panel.embeds[0].setFields(original.fields.map((field) => field.name === 'Rarity'
+      ? { ...field, value: field.value.replace(/^\*\*Rare\*\*/, '**Common**') }
+      : field));
+  }
   await message.edit({
     allowedMentions: { parse: [], users: [resolvedUser.id] },
-    // API v10 retains an attachment when its existing ID is supplied. Sending
-    // the full Attachment makes Discord process it like a fresh upload, while
-    // omitting it can disconnect the `attachment://` image reference.
-    attachments: attachedImage ? [{ id: attachedImage.id }] : [],
-    components: skinClaimActionButtons(resolvedUser.id, claim.skin_code),
+    // Retaining the original file can leave it displayed above the panel.
+    attachments: [],
     content: '',
-    embeds: [skinDropEmbed(
-      claim,
-      resolvedUser.id,
-      false,
-      settings ? calculateClaimedDropRaritySpawnPercent(claim, settings.rarityWeights) : undefined,
-      { claimedAt, imageUrl: attachedImage?.name ? `attachment://${attachedImage.name}` : undefined },
-    )],
+    ...panel,
   });
 }
 
@@ -1518,11 +1378,11 @@ export async function getSkinCollectionPage(config: DiscordBotConfig, discordUse
   }
   const item = collectionResult.data?.[0] ? { ...collectionResult.data[0], claimed: true } : null;
   const baseSellValue = item
-    ? (sellValuesResult.data ?? []).find((entry) => entry.rarity === item.rarity)?.amount ?? null
+    ? (sellValuesResult.data ?? []).find((entry) => entry.rarity === collectionDropRarity(item))?.amount ?? null
     : null;
   const sellValue = baseSellValue === null
     ? null
-    : Math.ceil(baseSellValue * (1 + (skillLevels.money_mouser_level * 0.5)));
+    : calculateCollectionSellValue(baseSellValue, skillLevels.money_mouser_level);
   const excessSkinCount = Math.max(0, total - COLLECTION_UPKEEP_FREE_SKIN_COUNT);
   const dailyCost = calculateCollectionDailyUpkeep(total, skillLevels.lucky_level);
   return {

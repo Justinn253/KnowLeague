@@ -5,57 +5,57 @@ Data Dragon Reforged-rune snapshots: 224 (7.22.1 through 16.21.1)
 
 | Rarity | Rune | Kind | Style |
 | --- | --- | --- | --- |
-| Rare | Absolute Focus | sub-rune | Sorcery |
-| Rare | Absorb Life | sub-rune | Precision |
-| Rare | Approach Velocity | sub-rune | Inspiration |
-| Rare | Axiom Arcanist | sub-rune | Sorcery |
-| Rare | Biscuit Delivery | sub-rune | Inspiration |
-| Rare | Bone Plating | sub-rune | Resolve |
-| Rare | Cash Back | sub-rune | Inspiration |
-| Rare | Celerity | sub-rune | Sorcery |
-| Rare | Cheap Shot | sub-rune | Domination |
-| Rare | Chrysalis | sub-rune | Resolve |
-| Rare | Conditioning | sub-rune | Resolve |
-| Rare | Cosmic Insight | sub-rune | Inspiration |
-| Rare | Coup de Grace | sub-rune | Precision |
-| Rare | Cut Down | sub-rune | Precision |
-| Rare | Deep Ward | sub-rune | Domination |
-| Rare | Demolish | sub-rune | Resolve |
-| Rare | Eyeball Collection | sub-rune | Domination |
-| Rare | Font of Life | sub-rune | Resolve |
-| Rare | Gathering Storm | sub-rune | Sorcery |
-| Rare | Ghost Poro | sub-rune | Domination |
-| Rare | Grisly Mementos | sub-rune | Domination |
-| Rare | Hextech Flashtraption | sub-rune | Inspiration |
-| Rare | Ingenious Hunter | sub-rune | Domination |
-| Rare | Jack Of All Trades | sub-rune | Inspiration |
-| Rare | Last Stand | sub-rune | Precision |
-| Rare | Legend: Alacrity | sub-rune | Precision |
-| Rare | Legend: Bloodline | sub-rune | Precision |
-| Rare | Legend: Haste | sub-rune | Precision |
-| Rare | Magical Footwear | sub-rune | Inspiration |
-| Rare | Manaflow Band | sub-rune | Sorcery |
-| Rare | Nimbus Cloak | sub-rune | Sorcery |
-| Rare | Overgrowth | sub-rune | Resolve |
-| Rare | Presence of Mind | sub-rune | Precision |
-| Rare | Relentless Hunter | sub-rune | Domination |
-| Rare | Revitalize | sub-rune | Resolve |
-| Rare | Scorch | sub-rune | Sorcery |
-| Rare | Second Wind | sub-rune | Resolve |
-| Rare | Shield Bash | sub-rune | Resolve |
-| Rare | Sixth Sense | sub-rune | Domination |
-| Rare | Sudden Impact | sub-rune | Domination |
-| Rare | Taste of Blood | sub-rune | Domination |
-| Rare | The Ultimate Hat | sub-rune | Sorcery |
-| Rare | Time Warp Tonic | sub-rune | Inspiration |
-| Rare | Transcendence | sub-rune | Sorcery |
-| Rare | Treasure Hunter | sub-rune | Domination |
-| Rare | Triple Tonic | sub-rune | Inspiration |
-| Rare | Triumph | sub-rune | Precision |
-| Rare | Ultimate Hunter | sub-rune | Domination |
-| Rare | Unflinching | sub-rune | Resolve |
-| Rare | Waterwalking | sub-rune | Sorcery |
-| Rare | Zombie Ward | sub-rune | Domination |
+| Common | Absolute Focus | sub-rune | Sorcery |
+| Common | Absorb Life | sub-rune | Precision |
+| Common | Approach Velocity | sub-rune | Inspiration |
+| Common | Axiom Arcanist | sub-rune | Sorcery |
+| Common | Biscuit Delivery | sub-rune | Inspiration |
+| Common | Bone Plating | sub-rune | Resolve |
+| Common | Cash Back | sub-rune | Inspiration |
+| Common | Celerity | sub-rune | Sorcery |
+| Common | Cheap Shot | sub-rune | Domination |
+| Common | Chrysalis | sub-rune | Resolve |
+| Common | Conditioning | sub-rune | Resolve |
+| Common | Cosmic Insight | sub-rune | Inspiration |
+| Common | Coup de Grace | sub-rune | Precision |
+| Common | Cut Down | sub-rune | Precision |
+| Common | Deep Ward | sub-rune | Domination |
+| Common | Demolish | sub-rune | Resolve |
+| Common | Eyeball Collection | sub-rune | Domination |
+| Common | Font of Life | sub-rune | Resolve |
+| Common | Gathering Storm | sub-rune | Sorcery |
+| Common | Ghost Poro | sub-rune | Domination |
+| Common | Grisly Mementos | sub-rune | Domination |
+| Common | Hextech Flashtraption | sub-rune | Inspiration |
+| Common | Ingenious Hunter | sub-rune | Domination |
+| Common | Jack Of All Trades | sub-rune | Inspiration |
+| Common | Last Stand | sub-rune | Precision |
+| Common | Legend: Alacrity | sub-rune | Precision |
+| Common | Legend: Bloodline | sub-rune | Precision |
+| Common | Legend: Haste | sub-rune | Precision |
+| Common | Magical Footwear | sub-rune | Inspiration |
+| Common | Manaflow Band | sub-rune | Sorcery |
+| Common | Nimbus Cloak | sub-rune | Sorcery |
+| Common | Overgrowth | sub-rune | Resolve |
+| Common | Presence of Mind | sub-rune | Precision |
+| Common | Relentless Hunter | sub-rune | Domination |
+| Common | Revitalize | sub-rune | Resolve |
+| Common | Scorch | sub-rune | Sorcery |
+| Common | Second Wind | sub-rune | Resolve |
+| Common | Shield Bash | sub-rune | Resolve |
+| Common | Sixth Sense | sub-rune | Domination |
+| Common | Sudden Impact | sub-rune | Domination |
+| Common | Taste of Blood | sub-rune | Domination |
+| Common | The Ultimate Hat | sub-rune | Sorcery |
+| Common | Time Warp Tonic | sub-rune | Inspiration |
+| Common | Transcendence | sub-rune | Sorcery |
+| Common | Treasure Hunter | sub-rune | Domination |
+| Common | Triple Tonic | sub-rune | Inspiration |
+| Common | Triumph | sub-rune | Precision |
+| Common | Ultimate Hunter | sub-rune | Domination |
+| Common | Unflinching | sub-rune | Resolve |
+| Common | Waterwalking | sub-rune | Sorcery |
+| Common | Zombie Ward | sub-rune | Domination |
 | Epic | Aftershock | keystone | Resolve |
 | Epic | Arcane Comet | keystone | Sorcery |
 | Epic | Conqueror | keystone | Precision |

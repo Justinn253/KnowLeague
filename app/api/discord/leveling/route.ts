@@ -883,10 +883,11 @@ function parseSkinClaimRarityWeights(value: unknown): DiscordSkinClaimRarityWeig
     if (typeof rarity !== 'string' || !DISCORD_SKIN_CLAIM_RARITIES.includes(rarity as DiscordSkinClaimRarity)) {
       throw new ApiError(400, 'Choose a supported skin rarity for every weight.');
     }
-    return {
-      rarity: rarity as DiscordSkinClaimRarity,
-      weight: parsePositiveInteger(weight, `${rarity} weight`, 0, 1000),
-    };
+    if (typeof weight !== 'number' || !Number.isFinite(weight) || weight < 0 || weight > 1000
+      || Math.round(weight * 100) / 100 !== weight) {
+      throw new ApiError(400, `${rarity} weight must be between 0 and 1,000 with at most two decimal places.`);
+    }
+    return { rarity: rarity as DiscordSkinClaimRarity, weight };
   });
   if (new Set(weights.map((entry) => entry.rarity)).size !== DISCORD_SKIN_CLAIM_RARITIES.length) {
     throw new ApiError(400, 'Provide each supported skin rarity exactly once.');

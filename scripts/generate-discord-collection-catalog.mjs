@@ -27,7 +27,7 @@ const NON_ITEM_NAMES = new Set([
 ]);
 const TIER_RARITIES = {
   1: 'Common',
-  2: 'Rare',
+  2: 'Common',
   3: 'Epic',
   4: 'Legendary',
   5: 'Mythic',

@@ -19,6 +19,7 @@ import { startDiscordFishingScheduler } from './fishing.js';
 import { startMiningWebsitePanelDeliveryScheduler } from './mining-website-panels.js';
 import { startDiscordMiningTopRoleScheduler } from './mining.js';
 import { startDiscordSkindleShareScheduler } from './skindle-shares.js';
+import { reconcileStackedRewards } from './level-rewards.js';
 import { handleDisboardBump, restoreDisboardBumpReminder, startDisboardBumpReconciliation, stopDisboardBumpReminder } from './disboard.js';
 import { rememberDiscordMemberBan } from './audit-log-reasons.js';
 import { completeDiscordMemberJoin, handleDiscordMemberLeave, postDiscordMemberLeaveFailure, rememberDiscordInviteCreation, rememberDiscordInviteDeletion, refreshDiscordInviteCache, resolveDiscordJoinSource, startDiscordMemberJoinAnnouncements, trackDiscordMemberLastMessage, trackDiscordSingleUseInvite } from './member-lifecycle.js';
@@ -98,6 +99,8 @@ client.once(Events.ClientReady, (readyClient) => {
   startDiscordMiningTopRoleScheduler(config, guild);
   startMiningWebsitePanelDeliveryScheduler(config, guild);
   startDiscordSkindleShareScheduler(config, guild);
+  void reconcileStackedRewards(config, guild)
+    .catch((error: unknown) => console.error('Discord reward tier reconciliation failed.', error));
   void restoreDisboardBumpReminder(config, guild)
     .catch((error: unknown) => console.error('DISBOARD bump reminder restoration failed.', error))
     .finally(() => startDisboardBumpReconciliation(config, guild));

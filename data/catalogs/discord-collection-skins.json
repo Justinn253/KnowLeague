@@ -1,0 +1,233 @@
+[
+  {
+    "id": "245059",
+    "type": "skin",
+    "answer": "Prestige True Damage Know My Name Ekko",
+    "champion": "Ekko",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/ekko/skins/skin59/images/ekko_splash_centered_59.skins_ekko_skin59.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ekko_59.jpg",
+    "releaseDate": "2026-10-21",
+    "skinLine": "True Damage",
+    "rarity": "Mythic"
+  },
+  {
+    "id": "84103",
+    "type": "skin",
+    "answer": "True Damage Know My Name Akali",
+    "champion": "Akali",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/akali/skins/skin103/images/akali_splash_centered_103.skins_akali_skin103.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Akali_103.jpg",
+    "releaseDate": "2026-10-21",
+    "skinLine": "True Damage",
+    "rarity": "Legendary"
+  },
+  {
+    "id": "246051",
+    "type": "skin",
+    "answer": "True Damage Know My Name Qiyana",
+    "champion": "Qiyana",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/qiyana/skins/skin51/images/qiyana_splash_centered_51.skins_qiyana_skin51.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Qiyana_51.jpg",
+    "releaseDate": "2026-10-21",
+    "skinLine": "True Damage",
+    "rarity": "Epic"
+  },
+  {
+    "id": "235081",
+    "type": "skin",
+    "answer": "True Damage Know My Name Senna",
+    "champion": "Senna",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/senna/skins/skin81/images/senna_splash_centered_81.skins_senna_skin81.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Senna_81.jpg",
+    "releaseDate": "2026-10-21",
+    "skinLine": "True Damage",
+    "rarity": "Epic"
+  },
+  {
+    "id": "157097",
+    "type": "skin",
+    "answer": "True Damage Know My Name Yasuo",
+    "champion": "Yasuo",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/yasuo/skins/skin97/images/yasuo_splash_centered_97.skins_yasuo_skin97.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Yasuo_97.jpg",
+    "releaseDate": "2026-10-21",
+    "skinLine": "True Damage",
+    "rarity": "Epic"
+  },
+  {
+    "id": "103097",
+    "type": "skin",
+    "answer": "K/DA FIRESTARTER Ahri",
+    "champion": "Ahri",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/ahri/skins/skin97/images/ahri_splash_centered_97.skins_ahri_skin97.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_97.jpg",
+    "releaseDate": "2026-11-04",
+    "skinLine": "K/DA",
+    "rarity": "Epic"
+  },
+  {
+    "id": "28065",
+    "type": "skin",
+    "answer": "K/DA FIRESTARTER Evelynn",
+    "champion": "Evelynn",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/evelynn/skins/skin65/images/evelynn_splash_centered_65.skins_evelynn_skin65.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Evelynn_65.jpg",
+    "releaseDate": "2026-11-04",
+    "skinLine": "K/DA",
+    "rarity": "Legendary"
+  },
+  {
+    "id": "84102",
+    "type": "skin",
+    "answer": "K/DA FIRESTARTER Ignition Akali",
+    "champion": "Akali",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/akali/skins/skin102/images/akali_splash_centered_102.skins_akali_skin102.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Akali_102.jpg",
+    "releaseDate": "2026-11-04",
+    "skinLine": "K/DA",
+    "rarity": "Mythic"
+  },
+  {
+    "id": "145083",
+    "type": "skin",
+    "answer": "K/DA FIRESTARTER Kai'Sa",
+    "champion": "Kai'Sa",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/kaisa/skins/skin83/images/kaisa_splash_centered_83.skins_kaisa_skin83.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kaisa_83.jpg",
+    "releaseDate": "2026-11-04",
+    "skinLine": "K/DA",
+    "rarity": "Epic"
+  },
+  {
+    "id": "28066",
+    "type": "skin",
+    "answer": "K/DA Hitmaker Evelynn",
+    "champion": "Evelynn",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/evelynn/skins/skin66/images/evelynn_splash_centered_66.skins_evelynn_skin66.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Evelynn_66.jpg",
+    "releaseDate": "2026-11-04",
+    "skinLine": "K/DA",
+    "rarity": "Mythic"
+  },
+  {
+    "id": "96065",
+    "type": "skin",
+    "answer": "Prestige Classic Baron Kog'Maw",
+    "champion": "Kog'Maw",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/kogmaw/skins/skin65/images/kogmaw_splash_centered_65.skins_kogmaw_skin65.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/KogMaw_65.jpg",
+    "releaseDate": "2026-11-04",
+    "skinLine": "Classic",
+    "rarity": "Mythic"
+  },
+  {
+    "id": "518050",
+    "type": "skin",
+    "answer": "Cafe Cuties Neeko",
+    "champion": "Neeko",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/neeko/skins/skin50/images/neeko_splash_centered_50.skins_neeko_skin50.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Neeko_50.jpg",
+    "releaseDate": "2026-11-18",
+    "skinLine": "Cafe Cuties",
+    "rarity": "Epic"
+  },
+  {
+    "id": "142045",
+    "type": "skin",
+    "answer": "Cafe Cuties Zoe",
+    "champion": "Zoe",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/zoe/skins/skin45/images/zoe_splash_centered_45.skins_zoe_skin45.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Zoe_45.jpg",
+    "releaseDate": "2026-11-18",
+    "skinLine": "Cafe Cuties",
+    "rarity": "Epic"
+  },
+  {
+    "id": "37077",
+    "type": "skin",
+    "answer": "DJ Sona Ultimate Remix",
+    "champion": "Sona",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/sona/skins/skin77/images/sona_splash_centered_77.skins_sona_skin77.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Sona_77.jpg",
+    "releaseDate": "2026-11-18",
+    "skinLine": "DJ",
+    "rarity": "Mythic"
+  },
+  {
+    "id": "83059",
+    "type": "skin",
+    "answer": "Santa Yorick",
+    "champion": "Yorick",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/yorick/skins/skin59/images/yorick_splash_centered_59.skins_yorick_skin59.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Yorick_59.jpg",
+    "releaseDate": "2026-12-09",
+    "skinLine": "Snowdown Showdown",
+    "rarity": "Epic"
+  },
+  {
+    "id": "106038",
+    "type": "skin",
+    "answer": "Snow Day Volibear",
+    "champion": "Volibear",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/volibear/skins/skin38/images/volibear_splash_centered_38.skins_volibear_skin38.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Volibear_38.jpg",
+    "releaseDate": "2026-12-09",
+    "skinLine": "Snow Day",
+    "rarity": "Epic"
+  },
+  {
+    "id": "92073",
+    "type": "skin",
+    "answer": "Victorious Riven",
+    "champion": "Riven",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/riven/skins/skin73/images/riven_splash_centered_73.skins_riven_skin73.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Riven_73.jpg",
+    "releaseDate": "2026-12-09",
+    "skinLine": "Victorious",
+    "rarity": "Common"
+  },
+  {
+    "id": "267069",
+    "type": "skin",
+    "answer": "Winter Wonder Nami",
+    "champion": "Nami",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/nami/skins/skin69/images/nami_splash_centered_69.skins_nami_skin69.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Nami_69.jpg",
+    "releaseDate": "2026-12-09",
+    "skinLine": "Winter Wonder",
+    "rarity": "Epic"
+  },
+  {
+    "id": "103086",
+    "type": "skin",
+    "answer": "Immortalized Legend Ahri",
+    "champion": "Ahri",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/ahri/skins/skin86/images/ahri_splash_centered_86.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_86.jpg",
+    "releaseDate": "2024-06-12",
+    "skinLine": "Immortalized Legends",
+    "rarity": "Transcendent"
+  },
+  {
+    "id": "145071",
+    "type": "skin",
+    "answer": "Immortalized Legend Kai'Sa",
+    "champion": "Kai'Sa",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/kaisa/skins/skin71/images/kaisa_splash_centered_71.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Kaisa_71.jpg",
+    "releaseDate": "2025-06-11",
+    "skinLine": "Immortalized Legends",
+    "rarity": "Transcendent"
+  },
+  {
+    "id": "18080",
+    "type": "skin",
+    "answer": "Immortalized Legend Tristana",
+    "champion": "Tristana",
+    "centeredImageUrl": "https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/assets/characters/tristana/skins/skin80/images/tristana_splash_centered_80.hol_tristana.jpg",
+    "imageUrl": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Tristana_80.jpg",
+    "releaseDate": "2026-09-10",
+    "skinLine": "Immortalized Legends",
+    "rarity": "Transcendent"
+  }
+]

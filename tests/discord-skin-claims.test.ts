@@ -2,7 +2,18 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { serializedCommandDefinitions } from '../discord-bot/src/commands';
-import { buildSkinCollectionEmbed, buildSkinSearchEmbed, calculateCollectionDailyUpkeep, calculateSkinRaritySpawnPercent, getCollectionFullClaimNotice, skinDropEmbed } from '../discord-bot/src/skin-claims';
+import {
+  buildSkinCollectionEmbed,
+  buildSkinSearchEmbed,
+  calculateCollectionDailyUpkeep,
+  calculateCollectionSellValue,
+  collectionRarityPools,
+  drawCollectionEntry,
+  formatGambleResult,
+  getCollectionFullClaimNotice,
+  skinClaimActionButtons,
+  skinDropEmbed,
+} from '../discord-bot/src/skin-claims';
 import { DEFAULT_DISCORD_SKIN_CLAIM_SELL_VALUES, DEFAULT_DISCORD_SKIN_CLAIM_SETTINGS } from '../lib/discord-skin-claims';
 
 type SerializedSubcommand = {
@@ -24,12 +35,49 @@ describe('Discord skin-claim command contract', () => {
     expect(DEFAULT_DISCORD_SKIN_CLAIM_SETTINGS.allChannels).toBe(true);
   });
 
-  it('calculates each rarity chance from configured weights without catalogue-count skew', () => {
-    const weights = new Map([['Common', 1], ['Rare', 2]]);
-    const catalog = [{ rarity: 'Common' }, { rarity: 'Common' }, { rarity: 'Common' }, { rarity: 'Rare' }];
+  it('weights each available rarity once and shares its rolls equally with former Rare entries', () => {
+    const catalog = [
+      { id: 1, rarity: 'Common' }, { id: 2, rarity: 'Rare' }, { id: 3, rarity: 'kRare' },
+      { id: 4, rarity: 'Epic' }, { id: 5, rarity: 'Legendary' },
+    ];
+    const pools = collectionRarityPools(catalog, new Map([['Common', 0.03], ['Epic', 0.02], ['Legendary', 0]]));
+    const counts = [0, 0, 0, 0, 0];
+    for (let ticket = 0; ticket < 500; ticket++) {
+      for (let slot = 0; slot < 3; slot++) {
+        const draw = drawCollectionEntry(pools, (limit) => limit === 500 ? ticket : slot % limit);
+        counts[draw.entry.id - 1]++;
+        expect(draw.raritySpawnPercent).toBe(draw.entry.id === 4 ? 40 : 60);
+      }
+    }
+    expect(counts).toEqual([300, 300, 300, 600, 0]);
+    expect(() => drawCollectionEntry(collectionRarityPools(catalog, new Map()))).toThrow(/positive weight/);
+  });
 
-    expect(calculateSkinRaritySpawnPercent('Common', weights, catalog)).toBeCloseTo(100 / 3);
-    expect(calculateSkinRaritySpawnPercent('Rare', weights, catalog)).toBeCloseTo(200 / 3);
+  it('applies Lucky once and skips the retired Rare tier without upgrading into disabled tiers', () => {
+    const catalog = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'].map((rarity) => ({ rarity }));
+    const weights = new Map([['Common', 2], ['Epic', 1], ['Legendary', 1], ['Mythic', 0]]);
+    const pools = collectionRarityPools(catalog, weights, 4);
+    expect(pools.map((pool) => pool.weight)).toEqual([19200, 10400, 10400]);
+    expect(drawCollectionEntry(pools, (limit) => limit - 1).raritySpawnPercent).toBe(26);
+    expect(collectionRarityPools(catalog.slice(0, 2), weights, 4)[0].weight).toBe(20000);
+  });
+
+  it('puts the reaction prompt only in the open title and keeps the loss hint bold', () => {
+    const embed = skinDropEmbed({
+      champion_name: 'Nautilus', image_url: 'https://example.com/test.jpg', rarity: 'Rare',
+      release_date: '2020-07-09', skin_code: 1234, skin_line: 'Conqueror', skin_name: 'Conqueror Nautilus',
+    }).toJSON();
+    expect(embed.title).toBe('Skin Drop ID: 1234 - React to claim');
+    expect(embed.footer).toBeUndefined();
+    expect(embed.description).toBeUndefined();
+    expect(formatGambleResult('Player', 'Conqueror Nautilus', 1234, 35, false))
+      .toContain('**You can level up your luck using /player shop.**');
+  });
+
+  it('quotes the Money Mouser payout on the Sell button with the same rounding as the sale', () => {
+    expect(calculateCollectionSellValue(501, 1)).toBe(752);
+    const button = skinClaimActionButtons('1234', 9876, calculateCollectionSellValue(5000, 2))[0].components[2];
+    expect(button.toJSON()).toMatchObject({ label: 'Sell (+10000)', custom_id: 'skin-claim-action:1234:9876:sell' });
   });
 
   it('keeps collection rune images displayable and retains only the current Unsealed Spellbook entry', () => {
@@ -65,7 +113,7 @@ describe('Discord skin-claim command contract', () => {
   it('registers the full Collections command set without a /cl alias', () => {
     const command = serializedCommandDefinitions().find((definition) => definition.name === 'collections');
     const alias = serializedCommandDefinitions().find((definition) => definition.name === 'cl');
-    const expectedSubcommands = ['collection', 'upkeep-view', 'upkeep-pay', 'give', 'spawn', 'summon', 'summon-force', 'capacity-add', 'capacity-force-add', 'steal', 'favorite', 'collection-reorder', 'gamble', 'search', 'sell'];
+    const expectedSubcommands = ['collection', 'catalogue', 'upkeep-view', 'upkeep-pay', 'give', 'spawn', 'summon', 'summon-force', 'capacity-add', 'capacity-force-add', 'steal', 'favorite', 'collection-reorder', 'gamble', 'search', 'sell'];
 
     expect(command?.options?.map((option) => option.name)).toEqual(expectedSubcommands);
     expect(alias).toBeUndefined();
@@ -133,7 +181,6 @@ describe('Discord skin-claim command contract', () => {
   it('uses the agreed Collection sell-price defaults', () => {
     expect(DEFAULT_DISCORD_SKIN_CLAIM_SELL_VALUES).toEqual([
       { rarity: 'Common', amount: 500 },
-      { rarity: 'Rare', amount: 1000 },
       { rarity: 'Epic', amount: 2500 },
       { rarity: 'Legendary', amount: 10000 },
       { rarity: 'Mythic', amount: 5000 },
@@ -284,6 +331,7 @@ describe('Discord skin-claim command contract', () => {
       expect.objectContaining({ name: 'Rarity', inline: true, value: expect.stringContaining('**Spawn Chance**\n12.5%') }),
     ]);
     expect(embed.image?.url).toBe('attachment://collection-drop-1234.jpg');
+    expect(embed.footer?.text).toBe('Use /collections collection to browse your claims.');
   });
 
   it('includes the assigned KnowLeague ID and owner in a non-claimable search preview', () => {

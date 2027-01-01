@@ -146,105 +146,105 @@ Sorted by cost (ascending). Each item name appears once, using its highest-cost 
 | Common | Sightstone | 950 | 4.2.6 | Arena, Howling Abyss, Odyssey, Summoner’s Rift | 0.152.55 | 8.1.1 |
 | Common | Pickaxe | 975 | 0.151.101 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
 | Common | Tear of the Goddess | 995 | 0.151.101 | Arena, Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
-| Rare | Augment: Death | 1,000 | 4.16.1 | Unspecified | 0.151.2 | 4.16.1 |
-| Rare | Augment: Gravity | 1,000 | 4.16.1 | Unspecified | 0.151.2 | 4.16.1 |
-| Rare | Augment: Power | 1,000 | 4.16.1 | Unspecified | 0.151.2 | 4.16.1 |
-| Rare | Bandle Juice of Haste | 1,000 | 16.21.1 | Map 35 | 15.12.1 | 16.21.1 |
-| Rare | Bandle Juice of Power | 1,000 | 16.21.1 | Map 35 | 15.12.1 | 16.21.1 |
-| Rare | Bandle Juice of Vitality | 1,000 | 16.21.1 | Map 35 | 15.12.1 | 16.21.1 |
-| Rare | Boots of Mobility | 1,000 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
-| Rare | Boots of Swiftness | 1,000 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
-| Rare | Bramble Vest | 1,000 | 10.22.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 7.14.1 | 16.21.1 |
-| Rare | Chalice of Harmony | 1,000 | 6.8.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 10.22.1 |
-| Rare | Ghostcrawlers | 1,000 | 14.8.1 | Arena | 13.19.1 | 16.21.1 |
-| Rare | Ghostwalkers (Melee Only) | 1,000 | 10.22.1 | Howling Abyss, Nexus Blitz | 8.11.1 | 10.22.1 |
-| Rare | Giant Slayer | 1,000 | 8.10.1 | Arena, Crystal Scar, Howling Abyss, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 5.22.1 | 8.10.1 |
-| Rare | Guardian's Amulet | 1,000 | 14.8.1 | Arena | 13.14.1 | 16.21.1 |
-| Rare | Guardian's Blade | 1,000 | 14.8.1 | Arena | 13.14.1 | 16.21.1 |
-| Rare | Guardian's Dirk | 1,000 | 14.8.1 | Arena | 13.14.1 | 16.21.1 |
-| Rare | Guardian's Hammer | 1,000 | 14.8.1 | Arena | 13.14.1 | 16.21.1 |
-| Rare | Guardian's Orb | 1,000 | 14.8.1 | Arena | 13.14.1 | 16.21.1 |
-| Rare | Guardian's Shroud | 1,000 | 14.8.1 | Arena | 13.14.1 | 16.21.1 |
-| Rare | Madred's Razors | 1,000 | 0.151.101 | Unspecified | 0.151.2 | 5.24.2 |
-| Rare | Mobility Boots | 1,000 | 14.9.1 | Howling Abyss, Nexus Blitz, Summoner’s Rift | 10.23.1 | 14.9.1 |
-| Rare | Twin Mask | 1,000 | 16.8.1 | Arena | 14.15.1 | 16.8.1 |
-| Rare | Guardian's Horn | 1,025 | 4.21.5 | Howling Abyss, Map 35, Nexus Blitz, Summoner’s Rift | 3.6.14 | 16.21.1 |
-| Rare | Bandleglass Mirror | 1,050 | 10.24.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
-| Rare | Ionian Boots of Lucidity | 1,050 | 0.154.3 | Arena, Crystal Scar, Howling Abyss, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
-| Rare | Lifewell Pendant | 1,050 | 13.24.1 | Howling Abyss, Nexus Blitz, Summoner’s Rift | 13.10.1 | 13.24.1 |
-| Rare | Skirmisher's Sabre | 1,050 | 5.24.2 | Arena, Summoner’s Rift, Twisted Treeline | 4.20.1 | 10.22.1 |
-| Rare | Stalker's Blade | 1,050 | 5.24.2 | Arena, Summoner’s Rift, Twisted Treeline | 4.20.1 | 10.22.1 |
-| Rare | Tracker's Knife | 1,050 | 5.24.2 | Arena, Summoner’s Rift | 5.22.1 | 8.3.1 |
-| Rare | Bami's Cinder | 1,100 | 12.10.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
-| Rare | Berserker's Greaves | 1,100 | 16.21.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
-| Rare | Caulfield's Warhammer | 1,100 | 14.18.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 5.22.1 | 16.21.1 |
-| Rare | Gluttonous Greaves | 1,100 | 16.21.1 | Howling Abyss, Map 453, Nexus Blitz, Summoner’s Rift | 16.9.1 | 16.21.1 |
-| Rare | Hextech Alternator | 1,100 | 16.21.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
-| Rare | Immortal Path | 1,100 | 16.21.1 | Map 453, Summoner’s Rift | 16.9.1 | 16.21.1 |
-| Rare | Ninja Tabi | 1,100 | 10.22.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Nexus Blitz, Summoner’s Rift, Twisted Treeline | 0.151.2 | 10.22.1 |
-| Rare | Recurve Bow | 1,100 | 5.21.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
-| Rare | Serrated Dirk | 1,100 | 13.24.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 5.22.1 | 16.21.1 |
-| Rare | Sorcerer's Shoes | 1,100 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
-| Rare | Stirring Wardstone | 1,100 | 11.10.1 | Summoner’s Rift | 10.23.1 | 11.10.1 |
-| Rare | Watchful Wardstone | 1,100 | 16.21.1 | Summoner’s Rift | 11.11.1 | 16.21.1 |
-| Rare | Giant's Belt | 1,110 | 0.151.101 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
-| Rare | Fiendish Codex | 1,125 | 0.151.101 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
-| Rare | Tunneler | 1,150 | 16.21.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 14.1.1 | 16.21.1 |
-| Rare | Hextech Revolver | 1,200 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
-| Rare | Ironspike Whip | 1,200 | 11.5.1 | Howling Abyss, Nexus Blitz, Summoner’s Rift | 10.23.1 | 13.24.1 |
-| Rare | Jaurim's Fist | 1,200 | 10.22.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 5.22.1 | 10.22.1 |
-| Rare | Plated Steelcaps | 1,200 | 16.21.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
-| Rare | Rageknife | 1,200 | 14.1.1 | Howling Abyss, Nexus Blitz, Summoner’s Rift | 10.23.1 | 14.1.1 |
-| Rare | Raptor Cloak | 1,200 | 7.11.1 | Arena, Crystal Scar, Howling Abyss, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 4.20.1 | 9.23.1 |
-| Rare | Steel Sigil | 1,200 | 14.1.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 14.1.1 | 16.21.1 |
-| Rare | Augment Level | 1,250 | 16.21.1 | Unspecified | 16.9.1 | 16.21.1 |
-| Rare | Blighting Jewel | 1,250 | 13.19.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
-| Rare | Stinger | 1,250 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
-| Rare | The Hex Core mk-1 | 1,250 | 8.17.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 4.17.1 | 9.18.1 |
-| Rare | Sheen | 1,260 | 0.154.3 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
-| Rare | Catalyst of Aeons | 1,300 | 16.21.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 12.22.1 | 16.21.1 |
-| Rare | Hearthbound Axe | 1,300 | 14.18.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
-| Rare | Leeching Leer | 1,300 | 13.24.1 | Howling Abyss, Nexus Blitz, Summoner’s Rift | 10.23.1 | 13.24.1 |
-| Rare | Mercury's Treads | 1,300 | 15.3.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
-| Rare | Catalyst the Protector | 1,325 | 0.151.101 | Crystal Scar, Howling Abyss, Summoner’s Rift, Twisted Treeline | 0.151.2 | 6.8.1 |
-| Rare | The Brutalizer | 1,337 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
-| Rare | Warden's Mail | 1,350 | 0.151.101 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
-| Rare | Noonquiver | 1,400 | 14.18.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
-| Rare | Spectre's Cowl | 1,400 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
-| Rare | Sword of the Occult | 1,400 | 5.21.1 | Summoner’s Rift | 0.151.2 | 5.21.1 |
-| Rare | Zeal | 1,400 | 10.22.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
-| Rare | Cloak and Dagger | 1,450 | 0.151.101 | Unspecified | 0.151.2 | 0.151.101 |
-| Rare | Hexdrinker | 1,450 | 5.21.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
-| Rare | Flesheater (Melee Only) | 1,460 | 5.20.1 | Unspecified | 5.14.1 | 5.20.1 |
-| Rare | Phage | 1,465 | 3.10.3 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
-| Rare | Hex Core mk-1 | 1,500 | 16.21.1 | Howling Abyss | 16.15.1 | 16.21.1 |
-| Rare | Remnant of the Ascended | 1,500 | 9.22.1 | Arena, Crystal Scar, Odyssey, Summoner’s Rift | 8.2.1 | 9.22.1 |
-| Rare | Glacial Shroud | 1,525 | 0.151.101 | Arena, Crystal Scar, Howling Abyss, Map 20, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 10.22.1 |
-| Rare | Haunting Guise | 1,600 | 6.23.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 10.22.1 |
-| Rare | Mejai's Soulstealer | 1,600 | 13.24.1 | Arena, Howling Abyss, Map 453, Odyssey, Summoner’s Rift | 0.151.2 | 16.21.1 |
-| Rare | Needlessly Large Rod | 1,600 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
-| Rare | Oblivion Orb | 1,600 | 10.22.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 8.4.1 | 16.21.1 |
-| Rare | Seeker's Armguard | 1,600 | 16.21.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 14.1.1 | 16.21.1 |
-| Rare | Shattered Armguard | 1,600 | 16.21.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 14.3.1 | 16.21.1 |
-| Rare | Space Bilgewater Cutlass | 1,600 | 9.22.1 | Map 20 | 8.18.2 | 9.22.1 |
-| Rare | B. F. Sword | 1,650 | 0.151.101 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
-| Rare | Crimson Lucidity | 1,650 | 15.8.1 | Map 453, Summoner’s Rift | 15.1.1 | 16.21.1 |
-| Rare | Forever Forward | 1,650 | 15.8.1 | Summoner’s Rift | 15.1.1 | 15.24.1 |
-| Rare | Quicksilver Sash | 1,660 | 0.154.3 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
-| Rare | Swiftmarch | 1,750 | 15.8.1 | Map 453, Summoner’s Rift | 15.1.1 | 16.21.1 |
-| Rare | Grez's Spectral Lantern | 1,765 | 4.19.3 | Unspecified | 0.151.2 | 5.24.2 |
-| Rare | Lost Chapter | 1,800 | 5.20.1 | Unspecified | 5.14.1 | 5.20.1 |
-| Rare | Remnant of the Watchers | 1,800 | 9.22.1 | Arena, Crystal Scar, Odyssey, Summoner’s Rift | 8.2.1 | 9.22.1 |
-| Rare | Ruby Sightstone | 1,800 | 6.12.1 | Arena, Howling Abyss, Odyssey, Summoner’s Rift | 0.152.55 | 8.1.1 |
-| Rare | Verdant Barrier | 1,800 | 14.5.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
-| Rare | Gunmetal Greaves | 1,850 | 15.8.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 15.1.1 | 16.21.1 |
-| Rare | Martyr's Gambit | 1,850 | 5.20.1 | Unspecified | 5.14.1 | 5.20.1 |
-| Rare | Spellslinger's Shoes | 1,850 | 15.8.1 | Map 453, Summoner’s Rift | 15.1.1 | 16.21.1 |
-| Rare | Executioner's Calling | 1,900 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
-| Rare | Remnant of the Aspect | 1,900 | 8.3.1 | Arena, Crystal Scar, Odyssey, Summoner’s Rift | 8.2.1 | 9.22.1 |
-| Rare | Bilgewater Cutlass | 1,925 | 0.154.3 | Arena, Crystal Scar, Howling Abyss, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 10.22.1 |
-| Rare | Armored Advance | 1,950 | 15.8.1 | Map 453, Summoner’s Rift | 15.1.1 | 16.21.1 |
-| Rare | Wicked Hatchet | 1,955 | 0.151.101 | Crystal Scar, Howling Abyss, Twisted Treeline | 0.151.2 | 9.22.1 |
+| Common | Augment: Death | 1,000 | 4.16.1 | Unspecified | 0.151.2 | 4.16.1 |
+| Common | Augment: Gravity | 1,000 | 4.16.1 | Unspecified | 0.151.2 | 4.16.1 |
+| Common | Augment: Power | 1,000 | 4.16.1 | Unspecified | 0.151.2 | 4.16.1 |
+| Common | Bandle Juice of Haste | 1,000 | 16.21.1 | Map 35 | 15.12.1 | 16.21.1 |
+| Common | Bandle Juice of Power | 1,000 | 16.21.1 | Map 35 | 15.12.1 | 16.21.1 |
+| Common | Bandle Juice of Vitality | 1,000 | 16.21.1 | Map 35 | 15.12.1 | 16.21.1 |
+| Common | Boots of Mobility | 1,000 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
+| Common | Boots of Swiftness | 1,000 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
+| Common | Bramble Vest | 1,000 | 10.22.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 7.14.1 | 16.21.1 |
+| Common | Chalice of Harmony | 1,000 | 6.8.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 10.22.1 |
+| Common | Ghostcrawlers | 1,000 | 14.8.1 | Arena | 13.19.1 | 16.21.1 |
+| Common | Ghostwalkers (Melee Only) | 1,000 | 10.22.1 | Howling Abyss, Nexus Blitz | 8.11.1 | 10.22.1 |
+| Common | Giant Slayer | 1,000 | 8.10.1 | Arena, Crystal Scar, Howling Abyss, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 5.22.1 | 8.10.1 |
+| Common | Guardian's Amulet | 1,000 | 14.8.1 | Arena | 13.14.1 | 16.21.1 |
+| Common | Guardian's Blade | 1,000 | 14.8.1 | Arena | 13.14.1 | 16.21.1 |
+| Common | Guardian's Dirk | 1,000 | 14.8.1 | Arena | 13.14.1 | 16.21.1 |
+| Common | Guardian's Hammer | 1,000 | 14.8.1 | Arena | 13.14.1 | 16.21.1 |
+| Common | Guardian's Orb | 1,000 | 14.8.1 | Arena | 13.14.1 | 16.21.1 |
+| Common | Guardian's Shroud | 1,000 | 14.8.1 | Arena | 13.14.1 | 16.21.1 |
+| Common | Madred's Razors | 1,000 | 0.151.101 | Unspecified | 0.151.2 | 5.24.2 |
+| Common | Mobility Boots | 1,000 | 14.9.1 | Howling Abyss, Nexus Blitz, Summoner’s Rift | 10.23.1 | 14.9.1 |
+| Common | Twin Mask | 1,000 | 16.8.1 | Arena | 14.15.1 | 16.8.1 |
+| Common | Guardian's Horn | 1,025 | 4.21.5 | Howling Abyss, Map 35, Nexus Blitz, Summoner’s Rift | 3.6.14 | 16.21.1 |
+| Common | Bandleglass Mirror | 1,050 | 10.24.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
+| Common | Ionian Boots of Lucidity | 1,050 | 0.154.3 | Arena, Crystal Scar, Howling Abyss, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
+| Common | Lifewell Pendant | 1,050 | 13.24.1 | Howling Abyss, Nexus Blitz, Summoner’s Rift | 13.10.1 | 13.24.1 |
+| Common | Skirmisher's Sabre | 1,050 | 5.24.2 | Arena, Summoner’s Rift, Twisted Treeline | 4.20.1 | 10.22.1 |
+| Common | Stalker's Blade | 1,050 | 5.24.2 | Arena, Summoner’s Rift, Twisted Treeline | 4.20.1 | 10.22.1 |
+| Common | Tracker's Knife | 1,050 | 5.24.2 | Arena, Summoner’s Rift | 5.22.1 | 8.3.1 |
+| Common | Bami's Cinder | 1,100 | 12.10.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
+| Common | Berserker's Greaves | 1,100 | 16.21.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
+| Common | Caulfield's Warhammer | 1,100 | 14.18.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 5.22.1 | 16.21.1 |
+| Common | Gluttonous Greaves | 1,100 | 16.21.1 | Howling Abyss, Map 453, Nexus Blitz, Summoner’s Rift | 16.9.1 | 16.21.1 |
+| Common | Hextech Alternator | 1,100 | 16.21.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
+| Common | Immortal Path | 1,100 | 16.21.1 | Map 453, Summoner’s Rift | 16.9.1 | 16.21.1 |
+| Common | Ninja Tabi | 1,100 | 10.22.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Nexus Blitz, Summoner’s Rift, Twisted Treeline | 0.151.2 | 10.22.1 |
+| Common | Recurve Bow | 1,100 | 5.21.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
+| Common | Serrated Dirk | 1,100 | 13.24.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 5.22.1 | 16.21.1 |
+| Common | Sorcerer's Shoes | 1,100 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
+| Common | Stirring Wardstone | 1,100 | 11.10.1 | Summoner’s Rift | 10.23.1 | 11.10.1 |
+| Common | Watchful Wardstone | 1,100 | 16.21.1 | Summoner’s Rift | 11.11.1 | 16.21.1 |
+| Common | Giant's Belt | 1,110 | 0.151.101 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
+| Common | Fiendish Codex | 1,125 | 0.151.101 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
+| Common | Tunneler | 1,150 | 16.21.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 14.1.1 | 16.21.1 |
+| Common | Hextech Revolver | 1,200 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
+| Common | Ironspike Whip | 1,200 | 11.5.1 | Howling Abyss, Nexus Blitz, Summoner’s Rift | 10.23.1 | 13.24.1 |
+| Common | Jaurim's Fist | 1,200 | 10.22.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 5.22.1 | 10.22.1 |
+| Common | Plated Steelcaps | 1,200 | 16.21.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
+| Common | Rageknife | 1,200 | 14.1.1 | Howling Abyss, Nexus Blitz, Summoner’s Rift | 10.23.1 | 14.1.1 |
+| Common | Raptor Cloak | 1,200 | 7.11.1 | Arena, Crystal Scar, Howling Abyss, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 4.20.1 | 9.23.1 |
+| Common | Steel Sigil | 1,200 | 14.1.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 14.1.1 | 16.21.1 |
+| Common | Augment Level | 1,250 | 16.21.1 | Unspecified | 16.9.1 | 16.21.1 |
+| Common | Blighting Jewel | 1,250 | 13.19.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
+| Common | Stinger | 1,250 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
+| Common | The Hex Core mk-1 | 1,250 | 8.17.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 4.17.1 | 9.18.1 |
+| Common | Sheen | 1,260 | 0.154.3 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
+| Common | Catalyst of Aeons | 1,300 | 16.21.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 12.22.1 | 16.21.1 |
+| Common | Hearthbound Axe | 1,300 | 14.18.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
+| Common | Leeching Leer | 1,300 | 13.24.1 | Howling Abyss, Nexus Blitz, Summoner’s Rift | 10.23.1 | 13.24.1 |
+| Common | Mercury's Treads | 1,300 | 15.3.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
+| Common | Catalyst the Protector | 1,325 | 0.151.101 | Crystal Scar, Howling Abyss, Summoner’s Rift, Twisted Treeline | 0.151.2 | 6.8.1 |
+| Common | The Brutalizer | 1,337 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
+| Common | Warden's Mail | 1,350 | 0.151.101 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
+| Common | Noonquiver | 1,400 | 14.18.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
+| Common | Spectre's Cowl | 1,400 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
+| Common | Sword of the Occult | 1,400 | 5.21.1 | Summoner’s Rift | 0.151.2 | 5.21.1 |
+| Common | Zeal | 1,400 | 10.22.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
+| Common | Cloak and Dagger | 1,450 | 0.151.101 | Unspecified | 0.151.2 | 0.151.101 |
+| Common | Hexdrinker | 1,450 | 5.21.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
+| Common | Flesheater (Melee Only) | 1,460 | 5.20.1 | Unspecified | 5.14.1 | 5.20.1 |
+| Common | Phage | 1,465 | 3.10.3 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
+| Common | Hex Core mk-1 | 1,500 | 16.21.1 | Howling Abyss | 16.15.1 | 16.21.1 |
+| Common | Remnant of the Ascended | 1,500 | 9.22.1 | Arena, Crystal Scar, Odyssey, Summoner’s Rift | 8.2.1 | 9.22.1 |
+| Common | Glacial Shroud | 1,525 | 0.151.101 | Arena, Crystal Scar, Howling Abyss, Map 20, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 10.22.1 |
+| Common | Haunting Guise | 1,600 | 6.23.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 10.22.1 |
+| Common | Mejai's Soulstealer | 1,600 | 13.24.1 | Arena, Howling Abyss, Map 453, Odyssey, Summoner’s Rift | 0.151.2 | 16.21.1 |
+| Common | Needlessly Large Rod | 1,600 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
+| Common | Oblivion Orb | 1,600 | 10.22.1 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 8.4.1 | 16.21.1 |
+| Common | Seeker's Armguard | 1,600 | 16.21.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 14.1.1 | 16.21.1 |
+| Common | Shattered Armguard | 1,600 | 16.21.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 14.3.1 | 16.21.1 |
+| Common | Space Bilgewater Cutlass | 1,600 | 9.22.1 | Map 20 | 8.18.2 | 9.22.1 |
+| Common | B. F. Sword | 1,650 | 0.151.101 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
+| Common | Crimson Lucidity | 1,650 | 15.8.1 | Map 453, Summoner’s Rift | 15.1.1 | 16.21.1 |
+| Common | Forever Forward | 1,650 | 15.8.1 | Summoner’s Rift | 15.1.1 | 15.24.1 |
+| Common | Quicksilver Sash | 1,660 | 0.154.3 | Arena, Crystal Scar, Howling Abyss, Map 20, Map 35, Map 453, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 16.21.1 |
+| Common | Swiftmarch | 1,750 | 15.8.1 | Map 453, Summoner’s Rift | 15.1.1 | 16.21.1 |
+| Common | Grez's Spectral Lantern | 1,765 | 4.19.3 | Unspecified | 0.151.2 | 5.24.2 |
+| Common | Lost Chapter | 1,800 | 5.20.1 | Unspecified | 5.14.1 | 5.20.1 |
+| Common | Remnant of the Watchers | 1,800 | 9.22.1 | Arena, Crystal Scar, Odyssey, Summoner’s Rift | 8.2.1 | 9.22.1 |
+| Common | Ruby Sightstone | 1,800 | 6.12.1 | Arena, Howling Abyss, Odyssey, Summoner’s Rift | 0.152.55 | 8.1.1 |
+| Common | Verdant Barrier | 1,800 | 14.5.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 10.23.1 | 16.21.1 |
+| Common | Gunmetal Greaves | 1,850 | 15.8.1 | Howling Abyss, Map 35, Map 453, Nexus Blitz, Summoner’s Rift | 15.1.1 | 16.21.1 |
+| Common | Martyr's Gambit | 1,850 | 5.20.1 | Unspecified | 5.14.1 | 5.20.1 |
+| Common | Spellslinger's Shoes | 1,850 | 15.8.1 | Map 453, Summoner’s Rift | 15.1.1 | 16.21.1 |
+| Common | Executioner's Calling | 1,900 | 16.21.1 | Howling Abyss, Map 453 | 16.15.1 | 16.21.1 |
+| Common | Remnant of the Aspect | 1,900 | 8.3.1 | Arena, Crystal Scar, Odyssey, Summoner’s Rift | 8.2.1 | 9.22.1 |
+| Common | Bilgewater Cutlass | 1,925 | 0.154.3 | Arena, Crystal Scar, Howling Abyss, Nexus Blitz, Odyssey, Summoner’s Rift, Twisted Treeline | 0.151.2 | 10.22.1 |
+| Common | Armored Advance | 1,950 | 15.8.1 | Map 453, Summoner’s Rift | 15.1.1 | 16.21.1 |
+| Common | Wicked Hatchet | 1,955 | 0.151.101 | Crystal Scar, Howling Abyss, Twisted Treeline | 0.151.2 | 9.22.1 |
 | Epic | Brace of the Mountain | 2,000 | 3.14.13 | Unspecified | 3.14.12 | 3.14.13 |
 | Epic | Icon of the Sun Disk | 2,000 | 3.14.16 | Unspecified | 3.14.16 | 3.14.16 |
 | Epic | Shard of True Ice | 2,000 | 3.14.16 | Unspecified | 0.152.55 | 3.14.16 |

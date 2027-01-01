@@ -1,3 +1,4 @@
+import { syncLevelRewardRoles } from './level-rewards.js';
 import { randomInt } from 'node:crypto';
 import { ButtonBuilder, ButtonStyle, EmbedBuilder, type Guild, type GuildMember, type SendableChannels } from 'discord.js';
 import type { DiscordBotConfig } from './config.js';
@@ -98,11 +99,6 @@ type FishingWeekdayPhenomenonId = 'double-xp' | 'double-knowbucks' | 'higher-fis
 type FishingWeekdayPhenomenonRow = {
   phenomenon: FishingWeekdayPhenomenonId;
   weekday: number;
-};
-
-type FishingLevelRoleRewardRow = {
-  discord_role_id: string;
-  level: number;
 };
 
 type FishingRoleSettingsRow = {
@@ -210,7 +206,6 @@ export type FishingSimulation = {
 const FISHING_SCHEDULER_INTERVAL_MS = 5_000;
 const FISHING_COMMAND_SETTINGS_CACHE_MS = 30_000;
 const FISHING_BONUS_SETTINGS_CACHE_MS = 30_000;
-const FISHING_LEVEL_REWARDS_CACHE_MS = 30_000;
 const FISHING_TOP_ROLE_RECONCILIATION_INTERVAL_MS = 60_000;
 const FISHING_TOP_ROLE_MAX_MEMBER_SCAN = 500;
 let scheduler: ReturnType<typeof setInterval> | null = null;
@@ -218,8 +213,6 @@ let settlementInFlight: Promise<void> | null = null;
 let cachedFishingCommandSettings: { allowedChannelIds: Set<string> | null; expiresAt: number } | null = null;
 let cachedFishingBonusSettings: { expiresAt: number; guildId: string; value: FishingBonusSettings } | null = null;
 let fishingBonusSettingsLoad: Promise<FishingBonusSettings> | null = null;
-let cachedFishingLevelRewards: { expiresAt: number; guildId: string; value: FishingLevelRoleRewardRow[] } | null = null;
-let fishingLevelRewardsLoad: Promise<FishingLevelRoleRewardRow[]> | null = null;
 let fishingTopRoleSyncInFlight: Promise<void> | null = null;
 let lastFishingTopRoleReconciliationAt = 0;
 
@@ -656,61 +649,8 @@ function getFishingModifierLabels(modifiers: FishingExpeditionModifiers) {
   return labels;
 }
 
-async function getConfiguredFishingLevelRewards(
-  config: DiscordBotConfig,
-  forceRefresh = false,
-): Promise<FishingLevelRoleRewardRow[]> {
-  const now = Date.now();
-  if (!forceRefresh
-    && cachedFishingLevelRewards
-    && cachedFishingLevelRewards.guildId === config.guildId
-    && cachedFishingLevelRewards.expiresAt > now) {
-    return cachedFishingLevelRewards.value;
-  }
-  if (!forceRefresh && fishingLevelRewardsLoad) {
-    return fishingLevelRewardsLoad;
-  }
-
-  const load = async () => {
-    const { data, error } = await createBotServiceClient(config)
-      .from('discord_fishing_level_role_rewards')
-      .select('discord_role_id,level')
-      .eq('guild_id', config.guildId)
-      .order('level', { ascending: true })
-      .returns<FishingLevelRoleRewardRow[]>();
-    if (error) throw new Error(`Unable to read Fishing level rewards: ${error.message}`);
-
-    const value = data ?? [];
-    cachedFishingLevelRewards = {
-      expiresAt: Date.now() + FISHING_LEVEL_REWARDS_CACHE_MS,
-      guildId: config.guildId,
-      value,
-    };
-    return value;
-  };
-
-  if (forceRefresh) return load();
-  fishingLevelRewardsLoad = load();
-  try {
-    return await fishingLevelRewardsLoad;
-  } finally {
-    fishingLevelRewardsLoad = null;
-  }
-}
-
-export async function grantEligibleFishingLevelRoles(
-  config: DiscordBotConfig,
-  member: GuildMember,
-  fishingLevel: number,
-) {
-  const rewards = await getConfiguredFishingLevelRewards(config);
-  const highestTier = rewards.filter((reward) => reward.level <= fishingLevel).reduce((highest, reward) => Math.max(highest, reward.level), 0);
-  const targetRoleIds = new Set(rewards.filter((reward) => reward.level === highestTier).map((reward) => reward.discord_role_id));
-  const configuredRoleIds = new Set(rewards.map((reward) => reward.discord_role_id));
-  const removableRoleIds = [...configuredRoleIds].filter((roleId) => member.roles.cache.has(roleId) && !targetRoleIds.has(roleId) && member.guild.roles.cache.get(roleId)?.editable);
-  const missingRoleIds = [...targetRoleIds].filter((roleId) => !member.roles.cache.has(roleId) && member.guild.roles.cache.get(roleId)?.editable);
-  if (removableRoleIds.length) await member.roles.remove(removableRoleIds, 'KnowLeague Fishing level reward tier replaced');
-  if (missingRoleIds.length) await member.roles.add(missingRoleIds, 'KnowLeague Fishing level reward');
+export async function grantEligibleFishingLevelRoles(config: DiscordBotConfig, member: GuildMember, fishingLevel: number) {
+  await syncLevelRewardRoles(config, member, 'fishing', fishingLevel);
 }
 
 export async function grantCurrentFishingLevelRoles(config: DiscordBotConfig, member: GuildMember) {

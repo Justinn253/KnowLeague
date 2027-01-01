@@ -1,12 +1,11 @@
 export const DISCORD_SKIN_CLAIM_RARITIES = [
   'Common',
-  'Rare',
   'Epic',
   'Legendary',
   'Mythic',
   'Ultimate',
-  'Transcendent',
   'Exalted',
+  'Transcendent',
 ] as const;
 
 export type DiscordSkinClaimRarity = (typeof DISCORD_SKIN_CLAIM_RARITIES)[number];
@@ -43,18 +42,16 @@ export type DiscordGuildChannel = {
 
 export const DEFAULT_DISCORD_SKIN_CLAIM_RARITY_WEIGHTS: readonly DiscordSkinClaimRarityWeight[] = [
   { rarity: 'Common', weight: 100 },
-  { rarity: 'Rare', weight: 75 },
-  { rarity: 'Epic', weight: 45 },
-  { rarity: 'Legendary', weight: 15 },
-  { rarity: 'Mythic', weight: 5 },
-  { rarity: 'Ultimate', weight: 2 },
-  { rarity: 'Transcendent', weight: 1 },
-  { rarity: 'Exalted', weight: 1 },
+  { rarity: 'Epic', weight: 35 },
+  { rarity: 'Legendary', weight: 10 },
+  { rarity: 'Mythic', weight: 2 },
+  { rarity: 'Ultimate', weight: 1 },
+  { rarity: 'Exalted', weight: 0.1 },
+  { rarity: 'Transcendent', weight: 0.01 },
 ];
 
 export const DEFAULT_DISCORD_SKIN_CLAIM_SELL_VALUES: readonly DiscordSkinClaimSellValue[] = [
   { rarity: 'Common', amount: 500 },
-  { rarity: 'Rare', amount: 1000 },
   { rarity: 'Epic', amount: 2500 },
   { rarity: 'Legendary', amount: 10000 },
   { rarity: 'Mythic', amount: 5000 },

@@ -10,7 +10,7 @@ export const DISCORD_LEVELING_DEFAULT_LEVEL_UP_MESSAGE_TEMPLATE = '🎉 {user} r
 export type DiscordLevelingSettings = {
   cooldownSeconds: number;
   disboardBumpChannelId: string | null;
-  disboardBumpReminderUserId: string | null;
+  disboardBumpReminderRoleId: string | null;
   inviteJoinMessageChannelId: string | null;
   inviteJoinMessageTemplate: string;
   leaveMessageChannelId: string | null;
@@ -21,6 +21,8 @@ export type DiscordLevelingSettings = {
   levelUpMessageEnabled: boolean;
   levelUpMessageChannelId: string | null;
   levelUpMessageTemplate: string;
+  voiceXpPerMinute: number;
+  voiceXpDailyHours: number;
   xpPerMessage: number;
   welcomeJoinMessageChannelId: string | null;
   welcomeJoinMessageTemplate: string;
@@ -41,7 +43,7 @@ export type DiscordGuildRole = {
 
 export const DEFAULT_DISCORD_LEVELING_SETTINGS: DiscordLevelingSettings = {
   disboardBumpChannelId: null,
-  disboardBumpReminderUserId: null,
+  disboardBumpReminderRoleId: null,
   inviteJoinMessageChannelId: null,
   inviteJoinMessageTemplate: DISCORD_DEFAULT_INVITE_JOIN_MESSAGE_TEMPLATE,
   leaveMessageChannelId: null,
@@ -52,6 +54,8 @@ export const DEFAULT_DISCORD_LEVELING_SETTINGS: DiscordLevelingSettings = {
   levelUpMessageEnabled: true,
   levelUpMessageChannelId: null,
   levelUpMessageTemplate: DISCORD_LEVELING_DEFAULT_LEVEL_UP_MESSAGE_TEMPLATE,
+  voiceXpPerMinute: 1,
+  voiceXpDailyHours: 24,
   xpPerMessage: DISCORD_LEVELING_DEFAULT_XP_PER_MESSAGE,
   welcomeJoinMessageChannelId: null,
   welcomeJoinMessageTemplate: DISCORD_DEFAULT_WELCOME_JOIN_MESSAGE_TEMPLATE,

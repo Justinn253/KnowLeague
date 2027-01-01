@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { ButtonBuilder, ButtonStyle, EmbedBuilder, escapeMarkdown, MessageFlags, PermissionFlagsBits, type ButtonInteraction, type ChatInputCommandInteraction, type Guild, type GuildMember, type Message } from 'discord.js';
+import { getJoinPlacement, ordinal } from './guild-members.js';
 import type { DiscordBotConfig } from './config.js';
 import {
   addManualXp,
@@ -218,6 +219,7 @@ import {
   buildSkinSearchEmbed,
   buildSkinCollectionEmbed,
   COLLECTION_UPKEEP_ALLOCATION_MAXIMUM,
+  collectionSellLabel,
   favoriteSkinClaim,
   findSkinCollectionSearchResult,
   fundSkinCollectionUpkeep,
@@ -226,6 +228,7 @@ import {
   gambleSkinClaim,
   getSkinClaimAdminRoleIds,
   getSkinCollectionPage,
+  getCollectionCatalogueEmbed,
   getSkinCollectionUpkeepOverview,
   getSkinCollectionCommandChannelIds,
   isSkinCollectionCommandAllowedInChannel,
@@ -1194,12 +1197,13 @@ function helpFields(tab: HelpTab): HelpField[] {
   }
   if (tab === 'collections') {
     return [
+      { name: '/collections catalogue', value: 'See server-wide totals and current claims by rarity.' },
       { name: '/collections collection [member]', value: 'Browse a current member’s claimed skins and daily upkeep.' },
       { name: '/collections upkeep-view, upkeep-pay amount', value: 'Inspect or permanently reserve KnowBucks for collection upkeep.' },
       { name: '/collections give member skin-id', value: 'Transfer one of your claimed skins to a server member.' },
       { name: '/collections summon, summon-force', value: 'Spend KnowBucks to create a claimable skin drop in the current channel.' },
       { name: '/collections capacity-add slots', value: 'Buy collection capacity; authorized staff can use capacity-force-add.' },
-      { name: '/collections steal, favorite, gamble, sell', value: 'Manage an owned skin or risk it for a new drop.' },
+      { name: '/collections steal, favorite, gamble, sell', value: 'Manage an owned entry or gamble it to win a skin directly into your collection.' },
       { name: '/collections collection-reorder', value: 'Set up to ten consecutive skin IDs as the first collection slots.' },
       { name: '/collections search [skin-name] [skin-id]', value: 'Preview a local catalogue skin and its current owner, if assigned.' },
       { name: '/collections spawn [type]', value: 'Immediately post a skin, item, rune, or random drop. Requires a Collections administrator role.' },
@@ -1209,6 +1213,7 @@ function helpFields(tab: HelpTab): HelpField[] {
     { name: '/help', value: 'Open this command guide.' },
     { name: '/rc', value: 'Repeat your most recent slash command with the same options.' },
     { name: '/link, /profile', value: 'Link your Discord account to KnowLeague or open your linked public profile.' },
+    { name: '/my-join-placement', value: 'See your join position among current human members.' },
     { name: '/dice-roll upper-limit', value: 'Roll a random number from 1 through the chosen upper limit.' },
     { name: '/create-vc name [status] [maximum-users] [excluded-users] [included-users]', value: 'Privately create a configured temporary voice channel. Access lists accept @mentions or IDs; excluded-users also accepts All. Requires a creator role.' },
     { name: '/config-vc [visibility] [...]', value: 'Privately update the temporary voice channel you own while you are in it. Add or clear exclusion and inclusion lists; clear either list with All.' },
@@ -1305,6 +1310,7 @@ function skinCollectionButtons(
   total: number,
   showDetails: boolean,
   skinCode: number | null,
+  sellValue: number | null,
 ) {
   const customId = (requestedPage: number, view: 'details' | 'summary') => (
     `${SKIN_COLLECTION_BUTTON_PREFIX}:${viewerDiscordUserId}:${ownerDiscordUserId}:${requestedPage}:${view}`
@@ -1338,7 +1344,7 @@ function skinCollectionButtons(
       components: [
         new ButtonBuilder().setCustomId(actionId('favorite')).setStyle(ButtonStyle.Success).setLabel('Favorite'),
         new ButtonBuilder().setCustomId(actionId('gamble')).setStyle(ButtonStyle.Danger).setLabel('Gamble'),
-        new ButtonBuilder().setCustomId(actionId('sell')).setStyle(ButtonStyle.Danger).setLabel('Sell'),
+        new ButtonBuilder().setCustomId(actionId('sell')).setStyle(ButtonStyle.Danger).setLabel(collectionSellLabel(sellValue)),
       ],
     });
   }
@@ -4259,6 +4265,12 @@ async function handleCollectionsCommand(interaction: ChatInputCommandInteraction
     return;
   }
 
+  if (subcommand === 'catalogue') {
+    await interaction.deferReply();
+    await interaction.editReply({ embeds: [await getCollectionCatalogueEmbed(config)] });
+    return;
+  }
+
   if (subcommand === 'upkeep-view') {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const overview = await getSkinCollectionUpkeepOverview(config, interaction.user.id);
@@ -4303,7 +4315,7 @@ async function handleCollectionsCommand(interaction: ChatInputCommandInteraction
     await interaction.deferReply();
     const page = await getSkinCollectionPage(config, targetUser.id, 0);
     await interaction.editReply({
-      components: skinCollectionButtons(interaction.user.id, targetUser.id, page.page, page.total, false, page.item?.skin_code ?? null),
+      components: skinCollectionButtons(interaction.user.id, targetUser.id, page.page, page.total, false, page.item?.skin_code ?? null, page.sellValue),
       embeds: [buildSkinCollectionEmbed(page, targetMember.displayName)],
     });
     return;
@@ -4503,30 +4515,8 @@ async function handleCollectionsCommand(interaction: ChatInputCommandInteraction
     const skinCode = interaction.options.getInteger('skin-id', true);
     await interaction.deferReply();
     try {
-      const result = await gambleSkinClaim(
-        config,
-        interaction.guild,
-        interaction.channelId,
-        interaction.user.id,
-        skinCode,
-        async (gamble) => {
-          const content = `**${interaction.user.username}** gambled **${gamble.skinName}** - #${skinCollectionCode(skinCode)} at a ${gamble.successChancePercent ?? 25}% chance and won.`;
-          const message = await interaction.editReply({ content });
-          return { content, message };
-        },
-      );
-      if (result.status === 'spawned') {
-        return;
-      }
-      if (result.status === 'lost') {
-        await interaction.editReply({ content: `**${interaction.user.username}** gambled **${result.skinName}** - #${skinCollectionCode(skinCode)} at a ${result.successChancePercent ?? 25}% chance, but no new skin spawned. You can level up your luck using /player shop.` });
-        return;
-      }
-      if (result.status === 'active-drop') {
-        await interaction.editReply({ content: 'A live skin drop already exists, so your skin was not consumed. Try again after it is claimed or expires.' });
-        return;
-      }
-      await interaction.editReply({ content: 'Skin claims are not enabled for this channel, so your skin was not consumed.' });
+      const result = await gambleSkinClaim(config, interaction.channelId, interaction.user, skinCode);
+      await interaction.editReply({ content: result.content, ...(result.status === 'claimed' ? result.panel : {}) });
     } catch (error) {
       if (error instanceof Error && error.message.includes('do not own a claimed skin')) {
         await interaction.editReply({ content: `You do not own a claimed skin with ID #${skinCollectionCode(skinCode)}.` });
@@ -5134,13 +5124,6 @@ async function handleClaimedSkinActionButton(interaction: ButtonInteraction, con
     await interaction.reply({ content: 'Only the member who claimed this skin can use its collection actions.', flags: MessageFlags.Ephemeral });
     return true;
   }
-  if (action === 'gamble' && !interaction.appPermissions?.has(PermissionFlagsBits.ManageMessages)) {
-    await interaction.reply({
-      content: 'The KnowLeague bot needs the **Manage Messages** permission in this channel to clear the old claim reaction before opening the gamble drop.',
-      flags: MessageFlags.Ephemeral,
-    });
-    return true;
-  }
 
   const skinCode = Number(skinCodeText);
   await interaction.deferUpdate();
@@ -5153,6 +5136,7 @@ async function handleClaimedSkinActionButton(interaction: ButtonInteraction, con
     if (action === 'sell') {
       const sale = await sellSkinClaim(config, ownerDiscordUserId, skinCode);
       await interaction.editReply({
+        attachments: [],
         components: [],
         content: `**${interaction.user.username}** sold **${sale.skin_name}** - #${skinCollectionCode(skinCode)} for ${formatXp(sale.amount)} KnowBucks. Their balance is ${formatXp(sale.current_balance)} KnowBucks.`,
         embeds: [],
@@ -5160,56 +5144,19 @@ async function handleClaimedSkinActionButton(interaction: ButtonInteraction, con
       return true;
     }
 
-    try {
-      // The old reaction is still present when this claimed-drop panel becomes
-      // a new drop. Clear it before the gamble can consume the skin so a fresh
-      // human reaction triggers the normal claim path without manual cleanup.
-      await interaction.message.reactions.removeAll();
-    } catch (error) {
-      console.error('Could not clear reactions before converting a claimed Collection drop into a gamble drop.', error);
-      await interaction.followUp({
-        content: 'The existing claim reaction could not be cleared, so your skin was not gambled. Please ask a server admin to grant KnowLeague **Manage Messages** in this channel and try again.',
-        flags: MessageFlags.Ephemeral,
-      });
+    const result = await gambleSkinClaim(config, interaction.channelId, interaction.user, skinCode);
+    if (result.status === 'blocked') {
+      await interaction.followUp({ content: result.content, flags: MessageFlags.Ephemeral });
       return true;
     }
-
-    const result = await gambleSkinClaim(
-      config,
-      interaction.guild!,
-      interaction.channelId,
-      ownerDiscordUserId,
-      skinCode,
-      async (gamble) => {
-        const content = `**${interaction.user.username}** gambled **${gamble.skinName}** - #${skinCollectionCode(skinCode)} at a ${gamble.successChancePercent ?? 25}% chance and won.`;
-        const message = await interaction.editReply({
-          components: [],
-          content,
-          embeds: [],
-        });
-        return { content, message };
-      },
-    );
-    if (result.status === 'spawned') {
-      return true;
-    }
-    if (result.status === 'lost') {
-      await interaction.editReply({
-        components: [],
-        content: `**${interaction.user.username}** gambled **${result.skinName}** - #${skinCollectionCode(skinCode)} at a ${result.successChancePercent ?? 25}% chance, but no new skin spawned. You can level up your luck using /player shop.`,
-        embeds: [],
-      });
-      return true;
-    }
-    if (result.status === 'active-drop') {
-      await interaction.followUp({ content: 'A live skin drop already exists, so this skin was not consumed.' });
-      return true;
-    }
-    await interaction.followUp({ content: 'Skin claims are not enabled for this channel, so this skin was not consumed.' });
+    await interaction.editReply({
+      attachments: [],
+      content: result.content,
+      ...(result.status === 'claimed' ? result.panel : { components: [], embeds: [] }),
+    });
     return true;
   } catch (error) {
     if (error instanceof Error && error.message.includes('do not own a claimed skin')) {
-      await interaction.editReply({ components: [], content: 'This skin is no longer in a collection.' });
       await interaction.followUp({ content: 'That skin is no longer in your collection.', flags: MessageFlags.Ephemeral });
       return true;
     }
@@ -5228,7 +5175,7 @@ async function refreshSkinCollectionPanel(
   const page = await getSkinCollectionPage(config, ownerDiscordUserId, requestedPage);
   const ownerMember = interaction.guild ? await interaction.guild.members.fetch(ownerDiscordUserId).catch(() => null) : null;
   await interaction.editReply({
-    components: skinCollectionButtons(viewerDiscordUserId, ownerDiscordUserId, page.page, page.total, showDetails, page.item?.skin_code ?? null),
+    components: skinCollectionButtons(viewerDiscordUserId, ownerDiscordUserId, page.page, page.total, showDetails, page.item?.skin_code ?? null, page.sellValue),
     embeds: [buildSkinCollectionEmbed(page, ownerMember?.displayName ?? 'Member', showDetails)],
   });
 }
@@ -5263,26 +5210,11 @@ async function handleSkinCollectionActionButton(interaction: ButtonInteraction, 
       const sale = await sellSkinClaim(config, ownerDiscordUserId, skinCode);
       notice = `Sold **${sale.skin_name}** for ${formatXp(sale.amount)} KnowBucks. Your balance is ${formatXp(sale.current_balance)} KnowBucks.`;
     } else {
-      const result = await gambleSkinClaim(
-        config,
-        interaction.guild!,
-        interaction.channelId,
-        ownerDiscordUserId,
-        skinCode,
-        async (gamble) => {
-          const content = `**${interaction.user.username}** gambled **${gamble.skinName}** - #${skinCollectionCode(skinCode)} at a ${gamble.successChancePercent ?? 25}% chance and won.`;
-          const message = await interaction.followUp({ content });
-          return { content, message };
-        },
-      );
-      if (result.status === 'spawned') {
-        notice = null;
-      } else if (result.status === 'lost') {
-        notice = `**${interaction.user.username}** gambled **${result.skinName}** - #${skinCollectionCode(skinCode)} at a ${result.successChancePercent ?? 25}% chance, but no new skin spawned. You can level up your luck using /player shop.`;
-      } else if (result.status === 'active-drop') {
-        notice = 'A live skin drop already exists, so this skin was not consumed.';
+      const result = await gambleSkinClaim(config, interaction.channelId, interaction.user, skinCode);
+      if (result.status === 'claimed') {
+        await interaction.followUp({ content: result.content, ...result.panel });
       } else {
-        notice = 'Skin claims are not enabled for this channel, so this skin was not consumed.';
+        notice = result.content;
       }
     }
     await refreshSkinCollectionPanel(interaction, config, viewerDiscordUserId, ownerDiscordUserId, nextPage, view === 'details');
@@ -5459,7 +5391,7 @@ export async function handleButtonInteraction(interaction: ButtonInteraction, co
   const page = await getSkinCollectionPage(config, ownerDiscordUserId, Number(requestedPage));
   const ownerMember = interaction.guild ? await interaction.guild.members.fetch(ownerDiscordUserId).catch(() => null) : null;
   await interaction.editReply({
-    components: skinCollectionButtons(viewerDiscordUserId, ownerDiscordUserId, page.page, page.total, view === 'details', page.item?.skin_code ?? null),
+    components: skinCollectionButtons(viewerDiscordUserId, ownerDiscordUserId, page.page, page.total, view === 'details', page.item?.skin_code ?? null, page.sellValue),
     embeds: [buildSkinCollectionEmbed(page, ownerMember?.displayName ?? 'Member', view === 'details')],
   });
 }
@@ -5620,6 +5552,23 @@ export async function handleChatInputCommand(
 
   if (interaction.commandName === 'knowbucks') {
     await handleKnowBucksCommand(interaction, config);
+    return;
+  }
+
+  if (interaction.commandName === 'my-join-placement' && interaction.guild) {
+    await interaction.deferReply();
+    const placement = await getJoinPlacement(interaction.guild, interaction.user.id);
+    if (!placement) {
+      await interaction.editReply('Discord could not provide complete join dates. Please try again later.');
+      return;
+    }
+    await interaction.editReply({
+      embeds: [new EmbedBuilder()
+        .setColor(0xF59E0B)
+        .setTitle('Your join placement')
+        .setDescription(`You joined **${ordinal(placement.position)}** out of **${formatXp(placement.total)}** current members.`)
+        .setFooter({ text: 'Excludes bots and uses each member’s latest join date.' })],
+    });
     return;
   }
 

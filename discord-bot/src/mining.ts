@@ -1,3 +1,4 @@
+import { syncLevelRewardRoles } from './level-rewards.js';
 import { randomInt } from 'node:crypto';
 import type { DiscordBotConfig } from './config.js';
 import type { Guild, GuildMember } from 'discord.js';
@@ -275,16 +276,7 @@ export async function getMiningCommandChannelIds(config: DiscordBotConfig): Prom
 }
 
 export async function grantEligibleMiningLevelRoles(config: DiscordBotConfig, member: GuildMember, miningLevel: number) {
-  const { data, error } = await createBotServiceClient(config).from('discord_mining_level_role_rewards').select('discord_role_id,level').eq('guild_id', config.guildId).returns<Array<{ discord_role_id: string; level: number }>>();
-  if (error) throw new Error(`Unable to read Mining level rewards: ${error.message}`);
-  const rewards = data ?? [];
-  const highestTier = rewards.filter((reward) => reward.level <= miningLevel).reduce((highest, reward) => Math.max(highest, reward.level), 0);
-  const targetRoleIds = new Set(rewards.filter((reward) => reward.level === highestTier).map((reward) => reward.discord_role_id));
-  const configuredRoleIds = new Set(rewards.map((reward) => reward.discord_role_id));
-  const removable = [...configuredRoleIds].filter((roleId) => member.roles.cache.has(roleId) && !targetRoleIds.has(roleId) && member.guild.roles.cache.get(roleId)?.editable);
-  const missing = [...targetRoleIds].filter((roleId) => !member.roles.cache.has(roleId) && member.guild.roles.cache.get(roleId)?.editable);
-  if (removable.length) await member.roles.remove(removable, 'KnowLeague Mining level reward tier replaced');
-  if (missing.length) await member.roles.add(missing, 'KnowLeague Mining level reward');
+  await syncLevelRewardRoles(config, member, 'mining', miningLevel);
 }
 
 export async function canUseMiningSimulation(config: DiscordBotConfig, memberRoleIds: readonly string[]) {

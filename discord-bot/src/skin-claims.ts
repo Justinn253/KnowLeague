@@ -533,18 +533,19 @@ export function drawCollectionEntry<T>(
   return { entry: group.entries[roll(group.entries.length)]!, raritySpawnPercent: 100 * group.weight / total };
 }
 
-async function getLockedCatalogIds(config: DiscordBotConfig) {
+async function getCatalogIds(config: DiscordBotConfig, scope: 'locked' | 'claimed') {
   const locked = new Set<string>();
   const pageSize = 500;
   const supabase = createBotServiceClient(config);
   let cursor: string | undefined;
   // Keyset pagination keeps larger guilds from silently hitting the API row limit.
   for (;;) {
-    let query = supabase.from('discord_skin_claim_catalog_locks')
+    let query = supabase.from(scope === 'claimed' ? 'discord_skin_claim_drops' : 'discord_skin_claim_catalog_locks')
       .select('skin_catalog_id', { count: 'exact' })
       .eq('guild_id', config.guildId)
       .order('skin_catalog_id')
       .limit(pageSize);
+    if (scope === 'claimed') query = query.eq('status', 'claimed');
     if (cursor) query = query.gt('skin_catalog_id', cursor);
     const { data, error, count } = await query.returns<SkinClaimCatalogLockRow[]>();
     if (error) throw new Error(`Unable to load claimed Discord collection entries: ${error.message}`);
@@ -556,8 +557,39 @@ async function getLockedCatalogIds(config: DiscordBotConfig) {
   return locked;
 }
 
+export function buildCollectionCatalogueEmbed(claimedIds: ReadonlySet<string>) {
+  const rarities = ['Common', 'Epic', 'Legendary', 'Mythic', 'Ultimate', 'Exalted', 'Transcendent'];
+  const counts = new Map(rarities.map((name) => [name, { total: 0, claimed: 0 }]));
+  for (const type of ['skin', 'item', 'rune'] as const) {
+    for (const entry of getCollectionEntryCatalog(type)) {
+      const row = counts.get(collectionEntryRarity(entry))!;
+      row.total++;
+      if (claimedIds.has(collectionCatalogId(entry))) row.claimed++;
+    }
+  }
+
+  const column = (key: 'total' | 'claimed') => {
+    const values = [...counts.values()].map((row) => row[key]);
+    const total = values.reduce((sum, value) => sum + value, 0);
+    return [...values.map((value) => value.toLocaleString('en-US')), `**${total.toLocaleString('en-US')}**`].join('\n');
+  };
+  return new EmbedBuilder()
+    .setTitle('Server collection catalogue')
+    .setColor(0xF59E0B)
+    .addFields(
+      { name: 'Rarity', value: [...rarities, '**All**'].join('\n'), inline: true },
+      { name: 'Total', value: column('total'), inline: true },
+      { name: 'Claimed', value: column('claimed'), inline: true },
+    )
+    .setFooter({ text: 'Skins, items and runes currently held across the server.' });
+}
+
+export async function getCollectionCatalogueEmbed(config: DiscordBotConfig) {
+  return buildCollectionCatalogueEmbed(await getCatalogIds(config, 'claimed'));
+}
+
 async function chooseAvailableWeightedSkin(config: DiscordBotConfig, weights: ReadonlyMap<string, number>, luckyLevel = 0) {
-  const locked = await getLockedCatalogIds(config);
+  const locked = await getCatalogIds(config, 'locked');
   const catalog = loadSkinCatalog().filter((skin) => !locked.has(skin.id));
   if (!catalog.length) throw new Error('Every skin in the local KnowLeague catalogue is already in a collection.');
   return drawCollectionEntry(collectionRarityPools(catalog, weights, luckyLevel));
@@ -568,7 +600,7 @@ async function chooseAvailableCollectionEntry(
   requestedType: CollectionSpawnType | undefined,
   weights: ReadonlyMap<string, number>,
 ) {
-  const locked = await getLockedCatalogIds(config);
+  const locked = await getCatalogIds(config, 'locked');
   const types: CollectionSpawnType[] = requestedType ? [requestedType] : ['skin', 'item', 'rune'];
   const choices = types.map((type) => {
     const catalog = getCollectionEntryCatalog(type).filter((entry) => !locked.has(collectionCatalogId(entry)));

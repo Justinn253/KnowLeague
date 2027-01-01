@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { ButtonBuilder, ButtonStyle, EmbedBuilder, escapeMarkdown, MessageFlags, PermissionFlagsBits, type ButtonInteraction, type ChatInputCommandInteraction, type Guild, type GuildMember, type Message } from 'discord.js';
+import { getJoinPlacement, ordinal } from './guild-members.js';
 import type { DiscordBotConfig } from './config.js';
 import {
   addManualXp,
@@ -227,6 +228,7 @@ import {
   gambleSkinClaim,
   getSkinClaimAdminRoleIds,
   getSkinCollectionPage,
+  getCollectionCatalogueEmbed,
   getSkinCollectionUpkeepOverview,
   getSkinCollectionCommandChannelIds,
   isSkinCollectionCommandAllowedInChannel,
@@ -1195,6 +1197,7 @@ function helpFields(tab: HelpTab): HelpField[] {
   }
   if (tab === 'collections') {
     return [
+      { name: '/collections catalogue', value: 'See server-wide totals and current claims by rarity.' },
       { name: '/collections collection [member]', value: 'Browse a current member’s claimed skins and daily upkeep.' },
       { name: '/collections upkeep-view, upkeep-pay amount', value: 'Inspect or permanently reserve KnowBucks for collection upkeep.' },
       { name: '/collections give member skin-id', value: 'Transfer one of your claimed skins to a server member.' },
@@ -1210,6 +1213,7 @@ function helpFields(tab: HelpTab): HelpField[] {
     { name: '/help', value: 'Open this command guide.' },
     { name: '/rc', value: 'Repeat your most recent slash command with the same options.' },
     { name: '/link, /profile', value: 'Link your Discord account to KnowLeague or open your linked public profile.' },
+    { name: '/my-join-placement', value: 'See your join position among current human members.' },
     { name: '/dice-roll upper-limit', value: 'Roll a random number from 1 through the chosen upper limit.' },
     { name: '/create-vc name [status] [maximum-users] [excluded-users] [included-users]', value: 'Privately create a configured temporary voice channel. Access lists accept @mentions or IDs; excluded-users also accepts All. Requires a creator role.' },
     { name: '/config-vc [visibility] [...]', value: 'Privately update the temporary voice channel you own while you are in it. Add or clear exclusion and inclusion lists; clear either list with All.' },
@@ -4261,6 +4265,12 @@ async function handleCollectionsCommand(interaction: ChatInputCommandInteraction
     return;
   }
 
+  if (subcommand === 'catalogue') {
+    await interaction.deferReply();
+    await interaction.editReply({ embeds: [await getCollectionCatalogueEmbed(config)] });
+    return;
+  }
+
   if (subcommand === 'upkeep-view') {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const overview = await getSkinCollectionUpkeepOverview(config, interaction.user.id);
@@ -5542,6 +5552,23 @@ export async function handleChatInputCommand(
 
   if (interaction.commandName === 'knowbucks') {
     await handleKnowBucksCommand(interaction, config);
+    return;
+  }
+
+  if (interaction.commandName === 'my-join-placement' && interaction.guild) {
+    await interaction.deferReply();
+    const placement = await getJoinPlacement(interaction.guild, interaction.user.id);
+    if (!placement) {
+      await interaction.editReply('Discord could not provide complete join dates. Please try again later.');
+      return;
+    }
+    await interaction.editReply({
+      embeds: [new EmbedBuilder()
+        .setColor(0xF59E0B)
+        .setTitle('Your join placement')
+        .setDescription(`You joined **${ordinal(placement.position)}** out of **${formatXp(placement.total)}** current members.`)
+        .setFooter({ text: 'Excludes bots and uses each member’s latest join date.' })],
+    });
     return;
   }
 

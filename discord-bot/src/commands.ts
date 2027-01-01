@@ -71,6 +71,9 @@ function createCollectionsCommand() {
         .setDescription('Member whose collection to browse. Defaults to you.')
         .setRequired(false)))
     .addSubcommand((subcommand) => subcommand
+      .setName('catalogue')
+      .setDescription('View total and claimed skins, items and runes by rarity across this server.'))
+    .addSubcommand((subcommand) => subcommand
       .setName('upkeep-view')
       .setDescription('View your daily Collection upkeep and how long your funds cover it.'))
     .addSubcommand((subcommand) => subcommand
@@ -354,6 +357,9 @@ export const commandDefinitions = [
   new SlashCommandBuilder()
     .setName('profile')
     .setDescription('View your linked KnowLeague profile.'),
+  new SlashCommandBuilder()
+    .setName('my-join-placement')
+    .setDescription('See when you joined compared with other current server members.'),
   new SlashCommandBuilder()
     .setName('dice-roll')
     .setDescription('Roll a number from 1 to an upper limit.')

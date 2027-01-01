@@ -12,6 +12,9 @@
 - Prefer the web app's existing public/profile semantics; avoid exposing private profile or multiplayer data in a public Discord reply. Default command replies to ephemeral.
 - The optional General commands channels apply only to `/help`, `/rc`, `/link`, `/profile`, `/xp`, `/leaderboard`, `/invite leaderboard`, `/knowbucks`, `/player`, and `/rob`. `/snipe` and administrator-only commands remain available in every readable channel; Fishing, Collections, and `/league` are feature-scoped. Every command-channel denial must be ephemeral and should direct members to the configured channel when the scope is restricted.
 
+## Level rewards
+- Register new level reward tracks in `src/level-rewards.ts` and use `syncLevelRewardRoles` for grants and manual changes. Keep only the highest unlocked tier per track, including every role at that level. Preserve roles still earned on other tracks.
+
 ## Commands and deployment
 - Keep command definitions in `src/commands.ts`, then register them explicitly with `npm run discord:commands:register`.
 - The bot must ignore every interaction outside `DISCORD_GUILD_ID`, even if its Discord application is invited elsewhere.

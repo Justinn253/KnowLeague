@@ -59,7 +59,7 @@ export const runtime = 'nodejs';
 type StoredSettingsRow = {
   cooldown_seconds: number;
   disboard_bump_channel_id: string | null;
-  disboard_bump_reminder_user_id: string | null;
+  disboard_bump_reminder_role_id: string | null;
   enabled: boolean;
   invite_join_message_channel_id: string | null;
   invite_join_message_template: string;
@@ -70,6 +70,8 @@ type StoredSettingsRow = {
   level_up_message_enabled: boolean;
   level_up_message_channel_id: string | null;
   level_up_message_template: string;
+  voice_xp_per_minute: number;
+  voice_xp_daily_hours: number;
   xp_per_message: number;
   welcome_join_message_channel_id: string | null;
   welcome_join_message_template: string;
@@ -213,7 +215,7 @@ type LevelingSettingsBody = {
   collectionAdminRoleIds?: unknown;
   cooldownSeconds?: unknown;
   disboardBumpChannelId?: unknown;
-  disboardBumpReminderUserId?: unknown;
+  disboardBumpReminderRoleId?: unknown;
   inviteJoinMessageChannelId?: unknown;
   inviteJoinMessageTemplate?: unknown;
   leaveMessageChannelId?: unknown;
@@ -257,6 +259,8 @@ type LevelingSettingsBody = {
   fishingRoleRewards?: unknown;
   fishingTopFisherRoleId?: unknown;
   fishingWeekdayPhenomena?: unknown;
+  voiceXpPerMinute?: unknown;
+  voiceXpDailyHours?: unknown;
   xpPerMessage?: unknown;
   welcomeJoinMessageChannelId?: unknown;
   welcomeJoinMessageTemplate?: unknown;
@@ -277,7 +281,7 @@ function toSettings(row: StoredSettingsRow | null): DiscordLevelingSettings {
   return row ? {
     cooldownSeconds: row.cooldown_seconds,
     disboardBumpChannelId: row.disboard_bump_channel_id,
-    disboardBumpReminderUserId: row.disboard_bump_reminder_user_id,
+    disboardBumpReminderRoleId: row.disboard_bump_reminder_role_id,
     enabled: row.enabled,
     inviteJoinMessageChannelId: row.invite_join_message_channel_id,
     inviteJoinMessageTemplate: row.invite_join_message_template,
@@ -288,6 +292,8 @@ function toSettings(row: StoredSettingsRow | null): DiscordLevelingSettings {
     levelUpMessageEnabled: row.level_up_message_enabled,
     levelUpMessageChannelId: row.level_up_message_channel_id,
     levelUpMessageTemplate: row.level_up_message_template,
+    voiceXpPerMinute: row.voice_xp_per_minute,
+    voiceXpDailyHours: row.voice_xp_daily_hours,
     xpPerMessage: row.xp_per_message,
     welcomeJoinMessageChannelId: row.welcome_join_message_channel_id,
     welcomeJoinMessageTemplate: row.welcome_join_message_template,
@@ -463,7 +469,7 @@ async function getLevelingData(guildId: string) {
     minigameSimulationRolesResult,
   ] = await Promise.all([
     supabase.from('discord_leveling_settings')
-      .select('enabled, xp_per_message, cooldown_seconds, level_up_message_enabled, level_up_message_channel_id, level_up_message_template, leaderboard_top_role_id, disboard_bump_channel_id, disboard_bump_reminder_user_id, invite_join_message_channel_id, invite_join_message_template, welcome_join_message_channel_id, welcome_join_message_template, leave_message_channel_id, message_delete_log_channel_id, message_edit_log_channel_id')
+      .select('enabled, voice_xp_per_minute, voice_xp_daily_hours, xp_per_message, cooldown_seconds, level_up_message_enabled, level_up_message_channel_id, level_up_message_template, leaderboard_top_role_id, disboard_bump_channel_id, disboard_bump_reminder_role_id, invite_join_message_channel_id, invite_join_message_template, welcome_join_message_channel_id, welcome_join_message_template, leave_message_channel_id, message_delete_log_channel_id, message_edit_log_channel_id')
       .eq('guild_id', guildId)
       .maybeSingle<StoredSettingsRow>(),
     supabase.from('discord_guild_roles')
@@ -937,6 +943,8 @@ export const PUT = withApiMetrics('/api/discord/leveling', async function PUT(re
       throw new ApiError(400, 'Leveling, level-up message, and skin-claim states must be enabled or disabled.');
     }
 
+    const voiceXpPerMinute = parsePositiveInteger(body.voiceXpPerMinute, 'Voice XP per minute', 0, 1000);
+    const voiceXpDailyHours = parsePositiveInteger(body.voiceXpDailyHours, 'Daily voice XP hours', 0, 24);
     const xpPerMessage = parsePositiveInteger(body.xpPerMessage, 'XP per message', 1, 1000);
     const cooldownSeconds = parsePositiveInteger(body.cooldownSeconds, 'Cooldown', 1, 3600);
     const roleRewards = parseRoleRewards(body.roleRewards);
@@ -948,9 +956,9 @@ export const PUT = withApiMetrics('/api/discord/leveling', async function PUT(re
     if (!levelUpMessageTemplate) throw new ApiError(400, 'Level-up messages must contain between 1 and 500 characters.');
     const levelUpMessageChannelId = parseOptionalSnowflake(body.levelUpMessageChannelId, 'Level-up channel ID');
     const disboardBumpChannelId = parseOptionalSnowflake(body.disboardBumpChannelId, 'DISBOARD bump channel ID');
-    const disboardBumpReminderUserId = parseOptionalSnowflake(body.disboardBumpReminderUserId, 'DISBOARD reminder user ID');
-    if (disboardBumpReminderUserId && !disboardBumpChannelId) {
-      throw new ApiError(400, 'Choose a DISBOARD bump channel before setting a reminder user.');
+    const disboardBumpReminderRoleId = parseOptionalSnowflake(body.disboardBumpReminderRoleId, 'DISBOARD reminder role ID');
+    if (disboardBumpReminderRoleId && !disboardBumpChannelId) {
+      throw new ApiError(400, 'Choose a DISBOARD bump channel before setting a reminder role.');
     }
     const inviteJoinMessageChannelId = parseOptionalSnowflake(body.inviteJoinMessageChannelId, 'Invite-tracker channel ID');
     const inviteJoinMessageTemplate = parseRequiredMemberLifecycleMessageTemplate(body.inviteJoinMessageTemplate, 'Invite-tracker message');
@@ -1038,6 +1046,9 @@ export const PUT = withApiMetrics('/api/discord/leveling', async function PUT(re
     }
     if (miningRoleRewards.some((reward) => reward.roleIds.some((roleId) => !assignableRoleIds.has(roleId)))) throw new ApiError(400, 'Choose Mining reward roles that are available below the KnowLeague bot role.');
     const syncedRoleIds = new Set((roles ?? []).map((role) => role.role_id));
+    if (disboardBumpReminderRoleId && (disboardBumpReminderRoleId === guildId || !syncedRoleIds.has(disboardBumpReminderRoleId))) {
+      throw new ApiError(400, 'Choose a synced DISBOARD reminder role other than @everyone.');
+    }
     if (manualXpRoleIds.some((roleId) => !syncedRoleIds.has(roleId))) {
       throw new ApiError(400, 'Choose staff roles that are currently synced from Discord.');
     }
@@ -1196,8 +1207,10 @@ export const PUT = withApiMetrics('/api/discord/leveling', async function PUT(re
     const { error: disboardSettingsError } = await supabase
       .from('discord_leveling_settings')
       .update({
+        voice_xp_per_minute: voiceXpPerMinute,
+        voice_xp_daily_hours: voiceXpDailyHours,
         disboard_bump_channel_id: disboardBumpChannelId,
-        disboard_bump_reminder_user_id: disboardBumpReminderUserId,
+        disboard_bump_reminder_role_id: disboardBumpReminderRoleId,
         invite_join_message_channel_id: inviteJoinMessageChannelId,
         invite_join_message_template: inviteJoinMessageTemplate,
         leave_message_channel_id: leaveMessageChannelId,

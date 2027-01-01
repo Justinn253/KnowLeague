@@ -1,3 +1,4 @@
+import { syncLevelRewardRoles } from './level-rewards.js';
 import { ChannelType, PermissionFlagsBits, type Guild, type GuildMember, type Message, type VoiceState } from 'discord.js';
 import type { DiscordBotConfig } from './config.js';
 import { grantCurrentFishingLevelRoles, syncDiscordFishingTopRole } from './fishing.js';
@@ -16,11 +17,6 @@ type XpAward = XpUpdate & {
 
 type VoiceXpAward = XpAward & {
   xp_awarded: number;
-};
-
-type RoleReward = {
-  discord_role_id: string;
-  level: number;
 };
 
 type LevelUpAnnouncementSettings = {
@@ -82,7 +78,6 @@ export type DiscordLeaderboardEntry = {
 };
 
 const XP_AWARD_SETTINGS_CACHE_DURATION_MS = 30_000;
-const LEVEL_REWARDS_CACHE_DURATION_MS = 30_000;
 const LEADERBOARD_CACHE_DURATION_MS = 30_000;
 const LEADERBOARD_MESSAGE_RECONCILIATION_INTERVAL_MS = 60 * 60 * 1_000;
 const LEADERBOARD_MAX_MEMBER_SCAN = 500;
@@ -91,8 +86,6 @@ let cachedXpAwardSettings: { expiresAt: number; guildId: string; value: XpAwardS
 let xpAwardSettingsLoad: Promise<XpAwardSettings> | null = null;
 const xpAwardAttemptAfterByUserId = new Map<string, number>();
 let xpAwardGatePruneAfter = 0;
-let cachedLevelRewards: { expiresAt: number; guildId: string; value: RoleReward[] } | null = null;
-let levelRewardsLoad: Promise<RoleReward[]> | null = null;
 let cachedLeaderboard: {
   complete: boolean;
   expiresAt: number;
@@ -176,49 +169,6 @@ function shouldAttemptChatXp(discordUserId: string, cooldownSeconds: number): bo
     }
   }
   return true;
-}
-
-async function getConfiguredLevelRewards(config: DiscordBotConfig, forceRefresh = false): Promise<RoleReward[]> {
-  const now = Date.now();
-  if (!forceRefresh
-    && cachedLevelRewards
-    && cachedLevelRewards.guildId === config.guildId
-    && cachedLevelRewards.expiresAt > now) {
-    return cachedLevelRewards.value;
-  }
-  if (!forceRefresh && levelRewardsLoad) {
-    return levelRewardsLoad;
-  }
-
-  const load = async () => {
-    const { data, error } = await createBotServiceClient(config)
-      .from('discord_leveling_role_rewards')
-      .select('discord_role_id, level')
-      .eq('guild_id', config.guildId)
-      .returns<RoleReward[]>();
-    if (error) {
-      throw new Error(`Unable to read Discord level rewards: ${error.message}`);
-    }
-
-    const value = data ?? [];
-    cachedLevelRewards = {
-      expiresAt: Date.now() + LEVEL_REWARDS_CACHE_DURATION_MS,
-      guildId: config.guildId,
-      value,
-    };
-    return value;
-  };
-
-  if (forceRefresh) {
-    return load();
-  }
-
-  levelRewardsLoad = load();
-  try {
-    return await levelRewardsLoad;
-  } finally {
-    levelRewardsLoad = null;
-  }
 }
 
 export async function getDiscordLevelProgress(
@@ -607,38 +557,11 @@ export async function syncDiscordGuildVoiceChannels(config: DiscordBotConfig, gu
 }
 
 export async function grantEligibleLevelRoles(config: DiscordBotConfig, member: GuildMember, level: number) {
-  const rewards = await getConfiguredLevelRewards(config);
-  const missingRoleIds = rewards
-    .filter((reward) => reward.level <= level)
-    .map((reward) => reward.discord_role_id)
-    .filter((roleId) => !member.roles.cache.has(roleId))
-    .filter((roleId) => member.guild.roles.cache.get(roleId)?.editable);
-
-  if (missingRoleIds.length > 0) {
-    await member.roles.add(missingRoleIds, 'KnowLeague chat leveling reward');
-  }
+  await syncLevelRewardRoles(config, member, 'chat', level);
 }
 
 export async function reconcileLevelRewardRoles(config: DiscordBotConfig, member: GuildMember, level: number) {
-  const rewards = await getConfiguredLevelRewards(config, true);
-  const eligibleRoleIds = new Set(rewards
-    .filter((reward) => reward.level <= level)
-    .map((reward) => reward.discord_role_id));
-  const managedRoleIds = new Set(rewards.map((reward) => reward.discord_role_id));
-  const rolesToAdd = [...eligibleRoleIds]
-    .filter((roleId) => !member.roles.cache.has(roleId))
-    .filter((roleId) => member.guild.roles.cache.get(roleId)?.editable);
-  const rolesToRemove = [...managedRoleIds]
-    .filter((roleId) => !eligibleRoleIds.has(roleId))
-    .filter((roleId) => member.roles.cache.has(roleId))
-    .filter((roleId) => member.guild.roles.cache.get(roleId)?.editable);
-
-  if (rolesToAdd.length > 0) {
-    await member.roles.add(rolesToAdd, 'KnowLeague chat leveling reward reconciliation');
-  }
-  if (rolesToRemove.length > 0) {
-    await member.roles.remove(rolesToRemove, 'KnowLeague chat level was lowered');
-  }
+  await syncLevelRewardRoles(config, member, 'chat', level, true);
 }
 
 export function renderLevelUpMessage(

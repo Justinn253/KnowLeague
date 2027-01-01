@@ -590,7 +590,7 @@ export function DiscordLevelingSettings() {
       const body = await response.json() as Partial<LevelingSettingsResponse> & { error?: string };
       if (!response.ok || !body.settings || !body.roles || !body.roleRewards || !body.manualXpRoleIds || !body.collectionAdminRoleIds || !body.generalSettings || !body.anonymizeSettings || !body.anonymizeCommandChannelIds || !body.anonymizeUseRoleIds || !body.anonymizeViewRoleIds || !body.temporaryVoiceSettings || !body.temporaryVoiceCreatorRoleIds || !body.temporaryVoiceNonExcludableRoleIds || !body.voiceChannels || !body.leaderboardExcludedRoleIds || !body.channels || !body.skinClaimSettings || !body.skinClaimChannelIds || !body.skinClaimCommandChannelIds || !body.skinClaimRarityWeights || !body.skinClaimSellValues || !body.fishingCommandSettings || !body.fishingCommandChannelIds || !body.fishingBonusSettings || !body.fishingRoleRewards || !body.fishingRoleSettings || !body.miningCommandSettings || !body.miningCommandChannelIds || !body.miningWebsitePanelChannelIds || !body.miningRoleRewards || !body.miningRoleSettings || !body.riftboundCommandChannelIds || !body.fishingSimulationRoleIds || !body.miningSimulationRoleIds || !body.skindleShareChannelIds) throw new Error(body.error ?? 'Unable to save Discord Configuration.');
       setData({ anonymizeCommandChannelIds: body.anonymizeCommandChannelIds, anonymizeSettings: body.anonymizeSettings, anonymizeUseRoleIds: body.anonymizeUseRoleIds, anonymizeViewRoleIds: body.anonymizeViewRoleIds, channels: body.channels, temporaryVoiceCreatorRoleIds: body.temporaryVoiceCreatorRoleIds, temporaryVoiceNonExcludableRoleIds: body.temporaryVoiceNonExcludableRoleIds, temporaryVoiceSettings: body.temporaryVoiceSettings, voiceChannels: body.voiceChannels, collectionAdminRoleIds: body.collectionAdminRoleIds, generalSettings: body.generalSettings, leaderboardExcludedRoleIds: body.leaderboardExcludedRoleIds, manualXpRoleIds: body.manualXpRoleIds, roleRewards: sortRewards(body.roleRewards), riftboundCommandChannelIds: body.riftboundCommandChannelIds, roles: body.roles, settings: body.settings, skinClaimChannelIds: body.skinClaimChannelIds, skinClaimCommandChannelIds: body.skinClaimCommandChannelIds, skinClaimRarityWeights: body.skinClaimRarityWeights, skinClaimSellValues: body.skinClaimSellValues, skinClaimSettings: body.skinClaimSettings, fishingCommandChannelIds: body.fishingCommandChannelIds, fishingCommandSettings: body.fishingCommandSettings, fishingBonusSettings: body.fishingBonusSettings, fishingRoleRewards: sortFishingRewards(body.fishingRoleRewards), fishingRoleSettings: body.fishingRoleSettings, miningCommandChannelIds: body.miningCommandChannelIds, miningCommandSettings: body.miningCommandSettings, miningWebsitePanelChannelIds: body.miningWebsitePanelChannelIds, miningRoleRewards: sortFishingRewards(body.miningRoleRewards), miningRoleSettings: body.miningRoleSettings, fishingSimulationRoleIds: body.fishingSimulationRoleIds, miningSimulationRoleIds: body.miningSimulationRoleIds, skindleShareChannelIds: body.skindleShareChannelIds });
-      setMessage('Discord Configuration saved. Fishing reward roles are granted when eligible members next gain Fishing XP.');
+      setMessage('Discord Configuration saved. Reward roles update when members next earn XP in the corresponding activity.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Unable to save Discord Configuration.');
     } finally {
@@ -907,7 +907,7 @@ export function DiscordLevelingSettings() {
           <section className="rounded-3xl border border-white/10 bg-slate-950/80 p-4 sm:p-5">
             <div>
               <h2 className="text-lg font-black text-white">DISBOARD bump reminder</h2>
-              <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-400">Choose the channel where DISBOARD confirms successful bumps. The existing 2,500 KnowBucks reward remains active for that channel. Optionally set one Discord user ID to receive a channel ping exactly 1.5 hours after each successful bump.</p>
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-400">Choose the channel where DISBOARD confirms successful bumps. After 90 minutes, the bot reminds the last bumper and any role selected below. Make sure the bot can mention that role in this channel.</p>
             </div>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <AppSelectMenu
@@ -916,7 +916,7 @@ export function DiscordLevelingSettings() {
                 onChange={(channelId) => updateSettings('disboardBumpChannelId', channelId || null)}
                 disabled={!data.channels.some((channel) => channel.sendable)}
                 disabledDescription="No sendable Discord text channels have been synced yet."
-                headerDescription="DISBOARD confirmations from this channel award KnowBucks. Adding a reminder user below enables the 1.5-hour ping."
+                headerDescription="The bot posts confirmations and reminders in this channel."
                 searchable
                 searchPlaceholder="Type a channel name or ID"
                 options={[
@@ -925,11 +925,18 @@ export function DiscordLevelingSettings() {
                 ]}
                 menuClassName="min-w-[min(32rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)]"
               />
-              <label className="grid content-start gap-2">
-                <span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Reminder user ID</span>
-                <input type="text" inputMode="numeric" maxLength={20} value={data.settings.disboardBumpReminderUserId ?? ''} placeholder="Optional Discord user ID" onChange={(event) => updateSettings('disboardBumpReminderUserId', event.target.value.replace(/\s/g, '') || null)} className="h-12 rounded-2xl border border-white/10 bg-slate-900 px-4 text-sm font-semibold text-white outline-none transition placeholder:text-slate-600 focus:border-amber-300 focus:ring-1 focus:ring-amber-300" />
-                <span className="text-xs leading-5 text-slate-400">Enable Discord Developer Mode, then copy the intended member’s ID. Leave blank to keep the KnowBucks reward without a reminder.</span>
-              </label>
+              <AppSelectMenu
+                label="DISBOARD reminder role"
+                value={data.settings.disboardBumpReminderRoleId ?? ''}
+                onChange={(roleId) => updateSettings('disboardBumpReminderRoleId', roleId || null)}
+                headerDescription="If DISBOARD does not identify the bumper, only the selected role is mentioned."
+                searchable
+                searchPlaceholder="Type a role name or ID"
+                options={[
+                  { value: '', label: 'No role mention', description: 'Mention only the last known bumper.' },
+                  ...data.roles.filter((role) => role.name !== '@everyone').map((role) => ({ value: role.id, label: role.name, description: 'Discord role ID: ' + role.id })),
+                ]}
+              />
             </div>
           </section>
           </> : null}
@@ -964,6 +971,9 @@ export function DiscordLevelingSettings() {
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-2"><span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">XP per eligible message</span><input type="number" min={1} max={1000} value={data.settings.xpPerMessage} onChange={(event) => updateSettings('xpPerMessage', Number(event.target.value))} className="h-12 rounded-2xl border border-white/10 bg-slate-900 px-4 text-sm font-semibold text-white outline-none transition focus:border-amber-300 focus:ring-1 focus:ring-amber-300" /></label>
               <label className="grid gap-2"><span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Member cooldown in seconds</span><input type="number" min={1} max={3600} value={data.settings.cooldownSeconds} onChange={(event) => updateSettings('cooldownSeconds', Number(event.target.value))} className="h-12 rounded-2xl border border-white/10 bg-slate-900 px-4 text-sm font-semibold text-white outline-none transition focus:border-amber-300 focus:ring-1 focus:ring-amber-300" /></label>
+              <label className="grid gap-2"><span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Voice XP per minute</span><input type="number" min={0} max={1000} value={data.settings.voiceXpPerMinute} onChange={(event) => updateSettings('voiceXpPerMinute', Number(event.target.value))} className="h-12 rounded-2xl border border-white/10 bg-slate-900 px-4 text-sm font-semibold text-white outline-none transition focus:border-amber-300 focus:ring-1 focus:ring-amber-300" /></label>
+              <label className="grid gap-2"><span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Daily voice XP limit (hours)</span><input type="number" min={0} max={24} value={data.settings.voiceXpDailyHours} onChange={(event) => updateSettings('voiceXpDailyHours', Number(event.target.value))} className="h-12 rounded-2xl border border-white/10 bg-slate-900 px-4 text-sm font-semibold text-white outline-none transition focus:border-amber-300 focus:ring-1 focus:ring-amber-300" /></label>
+              <p className="text-sm text-slate-400 sm:col-span-2">Members earn XP for full minutes when they disconnect. The limit resets at midnight UTC. Set either voice value to zero to turn off voice XP.</p>
             </div>
           </section>
           </> : null}
@@ -1184,7 +1194,7 @@ export function DiscordLevelingSettings() {
           </section>
           <section className="rounded-3xl border border-white/10 bg-slate-950/80 p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-black text-white">Lurkr XP curve</h2><p className="mt-1 text-sm leading-6 text-slate-400">Total XP required for level <em>n</em> is 50n² − 100n + 150, matching Lurkr through level 100.</p></div><span className="rounded-full border border-amber-300/25 bg-amber-300/10 px-3 py-1.5 text-xs font-bold text-amber-100">Level 100: {formatNumber(getDiscordTotalXpForLevel(100))} XP</span></div><CurveGraph /></section>
           <section className="rounded-3xl border border-white/10 bg-slate-950/80 p-4 sm:p-5">
-            <div><h2 className="text-lg font-black text-white">Level role rewards</h2><p className="mt-1 text-sm leading-6 text-slate-400">Select all roles for a reward level at once. A reward-level message overrides the default announcement at that exact level and supports the same <code>{'{user}'}</code>, <code>{'{username}'}</code>, <code>{'{level}'}</code>, and <code>{'{xp}'}</code> tokens.</p></div>
+            <div><h2 className="text-lg font-black text-white">Level role rewards</h2><p className="mt-1 text-sm leading-6 text-slate-400">Members keep all roles at their highest unlocked reward level. The bot removes earlier tier roles automatically. A reward-level message overrides the default announcement at that exact level and supports the same <code>{'{user}'}</code>, <code>{'{username}'}</code>, <code>{'{level}'}</code>, and <code>{'{xp}'}</code> tokens.</p></div>
             {data.roles.length === 0 ? <div className="mt-4 flex gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/10 p-4 text-sm leading-6 text-amber-100"><CircleAlert size={18} className="mt-0.5 shrink-0" />No Discord roles have been synced yet. Start or restart the bot after granting it Manage Roles, then reload this page.</div> : null}
             {data.roleRewards.length ? <div className="mt-4 grid gap-3 lg:grid-cols-2">{data.roleRewards.map((reward) => {
               const messageExpanded = expandedRewardMessageLevels.includes(reward.level);

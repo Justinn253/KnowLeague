@@ -10,6 +10,7 @@ import {
   drawCollectionEntry,
   forceSkinClaimDrop,
   gambleSkinClaim,
+  getCollectionCatalogueEmbed,
   getCollectionEntryCatalog,
   handleSkinClaimReaction,
   summonSkinClaimDrop,
@@ -90,6 +91,34 @@ function mockCollectionApi(imageType?: 'skin' | 'item' | 'rune') {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Discord collection drop lifecycle', () => {
+  it('counts current claims across the guild, normalizing legacy rarities and paging by catalogue ID', async () => {
+    const item = getCollectionEntryCatalog('item').find((entry) => entry.type === 'item' && entry.rarity === 'Common')!;
+    const rune = getCollectionEntryCatalog('rune').find((entry) => entry.type === 'rune' && entry.rarity === 'Epic')!;
+    if (item.type !== 'item' || rune.type !== 'rune') throw new Error('Missing catalogue fixtures');
+    const requests: URL[] = [];
+    vi.stubGlobal('fetch', async (input: string) => {
+      const url = new URL(input);
+      requests.push(url);
+      const ids = requests.length === 1 ? ['36006', item.catalogId] : [rune.catalogId, 'unlisted'];
+      return Response.json(ids.map((skin_catalog_id) => ({ skin_catalog_id })), {
+        headers: { 'Content-Range': requests.length === 1 ? '0-1/4' : '0-1/2' },
+      });
+    });
+    const panel = (await getCollectionCatalogueEmbed(config)).toJSON();
+    expect(requests).toHaveLength(2);
+    for (const url of requests) {
+      expect(url.pathname).toMatch(/discord_skin_claim_drops$/);
+      expect(url.searchParams.get('status')).toBe('eq.claimed');
+      expect(url.searchParams.get('guild_id')).toBe('eq.' + config.guildId);
+      expect(url.searchParams.has('owner_discord_user_id')).toBe(false);
+    }
+    expect(requests[1].searchParams.get('skin_catalog_id')).toBe('gt.' + item.catalogId);
+    expect(panel.fields?.map(({ name }) => name)).toEqual(['Rarity', 'Total', 'Claimed']);
+    expect(panel.fields?.[0].value.split('\n')).toEqual(['Common', 'Epic', 'Legendary', 'Mythic', 'Ultimate', 'Exalted', 'Transcendent', '**All**']);
+    expect(panel.fields?.[1].value.split('\n')).toEqual(['935', '1,167', '325', '176', '7', '5', '6', '**2,621**']);
+    expect(panel.fields?.[2].value.split('\n')).toEqual(['2', '1', '0', '0', '0', '0', '0', '**3**']);
+  });
+
   it('preserves the existing claimable skin IDs and gives all six Legend skins independent IDs', () => {
     const shared = JSON.parse(readFileSync('data/catalogs/skin-items.json', 'utf8')) as Array<{
       id: string; answer: string; releaseDate: string | null;

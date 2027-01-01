@@ -18,7 +18,8 @@ type DisboardBumpSettings = {
   confirmationMessageId: string | null;
   reminderDueAt: Date | null;
   reminderSourceMessageId: string | null;
-  reminderUserId: string | null;
+  lastBumperId: string | null;
+  reminderRoleId: string | null;
 };
 
 type StoredDisboardBumpSettingsRow = {
@@ -26,13 +27,13 @@ type StoredDisboardBumpSettingsRow = {
   disboard_bump_confirmation_message_id: string | null;
   disboard_bump_reminder_due_at: string | null;
   disboard_bump_reminder_source_message_id: string | null;
-  disboard_bump_reminder_user_id: string | null;
+  disboard_bump_last_user_id: string | null;
+  disboard_bump_reminder_role_id: string | null;
 };
 
 function isDisboardMessage(message: Message) {
   return message.author.id === DISBOARD_BOT_ID
-    || message.applicationId === DISBOARD_BOT_ID
-    || message.author.username.toLocaleLowerCase() === 'disboard';
+    || message.applicationId === DISBOARD_BOT_ID;
 }
 
 export function isDisboardBumpSuccessText(value: string) {
@@ -63,6 +64,21 @@ export function isSuccessfulDisboardBump(config: DiscordBotConfig, message: Mess
   );
 }
 
+export function getDisboardBumperId(message: Message) {
+  const user = message.interactionMetadata?.user ?? message.interaction?.user;
+  if (user) return user.bot ? null : user.id;
+  const mention = messageText(message).match(/<@!?(\d{17,20})>/)?.[1];
+  return mention && mention !== DISBOARD_BOT_ID ? mention : null;
+}
+
+export function buildDisboardReminder(roleId: string | null, bumperId: string | null) {
+  const mentions = [roleId && `<@&${roleId}>`, bumperId && `<@${bumperId}>`].filter(Boolean);
+  return {
+    allowedMentions: { parse: [], roles: roleId ? [roleId] : [], users: bumperId ? [bumperId] : [] },
+    content: `${mentions.length ? mentions.join(', ') + ' ' : ''}You are now able to use another DISBOARD bump.`,
+  };
+}
+
 function delay(milliseconds: number) {
   return new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 }
@@ -78,7 +94,7 @@ async function settleDisboardMessage(message: Message) {
 async function getDisboardBumpSettings(config: DiscordBotConfig): Promise<DisboardBumpSettings> {
   const { data, error } = await createBotServiceClient(config)
     .from('discord_leveling_settings')
-    .select('disboard_bump_channel_id, disboard_bump_confirmation_message_id, disboard_bump_reminder_due_at, disboard_bump_reminder_source_message_id, disboard_bump_reminder_user_id')
+    .select('disboard_bump_channel_id, disboard_bump_confirmation_message_id, disboard_bump_reminder_due_at, disboard_bump_reminder_source_message_id, disboard_bump_reminder_role_id, disboard_bump_last_user_id')
     .eq('guild_id', config.guildId)
     .maybeSingle<StoredDisboardBumpSettingsRow>();
   if (error) throw new Error(`Unable to load DISBOARD bump settings: ${error.message}`);
@@ -87,7 +103,8 @@ async function getDisboardBumpSettings(config: DiscordBotConfig): Promise<Disboa
     confirmationMessageId: data?.disboard_bump_confirmation_message_id ?? null,
     reminderDueAt: data?.disboard_bump_reminder_due_at ? new Date(data.disboard_bump_reminder_due_at) : null,
     reminderSourceMessageId: data?.disboard_bump_reminder_source_message_id ?? null,
-    reminderUserId: data?.disboard_bump_reminder_user_id ?? null,
+    lastBumperId: data?.disboard_bump_last_user_id ?? null,
+    reminderRoleId: data?.disboard_bump_reminder_role_id ?? null,
   };
 }
 
@@ -111,14 +128,7 @@ function armDisboardBumpReminder(config: DiscordBotConfig, channel: SendableChan
         });
         if (error) throw new Error(`Unable to claim DISBOARD bump reminder: ${error.message}`);
         if (claimed !== true) return;
-        if (!settings.reminderUserId) {
-          await channel.send({ content: 'The scheduled DISBOARD reminder was not sent because no reminder user is configured.' });
-          return;
-        }
-        await channel.send({
-          allowedMentions: { parse: [], users: [settings.reminderUserId] },
-          content: `<@${settings.reminderUserId}> It has been 1.5 hours since the last successful DISBOARD bump. You can use /bump again.`,
-        });
+        await channel.send(buildDisboardReminder(settings.reminderRoleId, settings.lastBumperId));
       })
       .catch((error: unknown) => console.error('DISBOARD bump reminder failed.', error));
   }, reminderDelay);
@@ -135,11 +145,12 @@ async function deletePreviousDisboardConfirmation(channel: SendableChannels, mes
 export async function scheduleDisboardBumpReminder(
   config: DiscordBotConfig,
   channel: SendableChannels,
-  bumpMessage: Pick<Message, 'createdTimestamp' | 'id'>,
+  bumpMessage: Message,
   announce = true,
 ) {
   const dueAt = new Date(bumpMessage.createdTimestamp + DISBOARD_BUMP_REMINDER_DELAY_MS);
-  const { data, error } = await createBotServiceClient(config).rpc('record_disboard_bump_reminder_v2', {
+  const { data, error } = await createBotServiceClient(config).rpc('record_disboard_bump_reminder_v3', {
+    p_bumper_id: getDisboardBumperId(bumpMessage),
     p_bumped_at: new Date(bumpMessage.createdTimestamp).toISOString(),
     p_guild_id: config.guildId,
     p_reminder_due_at: dueAt.toISOString(),
@@ -152,13 +163,9 @@ export async function scheduleDisboardBumpReminder(
   armDisboardBumpReminder(config, channel, bumpMessage.id, dueAt);
   if (!announce) return true;
   await deletePreviousDisboardConfirmation(channel, result.previous_confirmation_message_id ?? null);
-  const settings = await getDisboardBumpSettings(config);
-  const recipient = settings.reminderUserId
-    ? `The configured reminder will be sent <t:${Math.floor(dueAt.getTime() / 1_000)}:F> (<t:${Math.floor(dueAt.getTime() / 1_000)}:R>).`
-    : `The next reminder time is <t:${Math.floor(dueAt.getTime() / 1_000)}:F>, but no reminder user is configured yet.`;
   const confirmation = await channel.send({
     allowedMentions: { parse: [] },
-    content: `DISBOARD bump confirmed. ${recipient}`,
+    content: `DISBOARD bump confirmed as a reminder is set for <t:${Math.floor(dueAt.getTime() / 1_000)}:F>`,
   });
   const { data: attached, error: attachError } = await createBotServiceClient(config).rpc('attach_disboard_bump_confirmation', {
     p_confirmation_message_id: confirmation.id,
@@ -173,8 +180,13 @@ export async function scheduleDisboardBumpReminder(
 }
 
 export async function handleDisboardBump(config: DiscordBotConfig, message: Message) {
+  if (message.guildId !== config.guildId || !isDisboardMessage(message)) return false;
   const settledMessage = await settleDisboardMessage(message);
   if (!settledMessage.inGuild() || settledMessage.guildId !== config.guildId || !isDisboardMessage(settledMessage)) return false;
+  if (settledMessage.interaction?.commandName && settledMessage.interaction.commandName !== 'bump') return false;
+  // Preserve support for localized confirmations but ignore explicit cooldown replies.
+  const text = messageText(settledMessage);
+  if (!isDisboardBumpSuccessText(text) && /\b(?:cooldown|please wait|can bump again in|try again in)\b/i.test(text)) return false;
   const settings = await getDisboardBumpSettings(config);
   if (!settings.channelId || settledMessage.channelId !== settings.channelId) return false;
   if (!settledMessage.channel.isSendable()) {

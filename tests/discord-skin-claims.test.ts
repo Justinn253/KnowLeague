@@ -113,7 +113,7 @@ describe('Discord skin-claim command contract', () => {
   it('registers the full Collections command set without a /cl alias', () => {
     const command = serializedCommandDefinitions().find((definition) => definition.name === 'collections');
     const alias = serializedCommandDefinitions().find((definition) => definition.name === 'cl');
-    const expectedSubcommands = ['collection', 'upkeep-view', 'upkeep-pay', 'give', 'spawn', 'summon', 'summon-force', 'capacity-add', 'capacity-force-add', 'steal', 'favorite', 'collection-reorder', 'gamble', 'search', 'sell'];
+    const expectedSubcommands = ['collection', 'catalogue', 'upkeep-view', 'upkeep-pay', 'give', 'spawn', 'summon', 'summon-force', 'capacity-add', 'capacity-force-add', 'steal', 'favorite', 'collection-reorder', 'gamble', 'search', 'sell'];
 
     expect(command?.options?.map((option) => option.name)).toEqual(expectedSubcommands);
     expect(alias).toBeUndefined();

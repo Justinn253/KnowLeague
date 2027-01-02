@@ -22,7 +22,7 @@ This is the long-running Discord companion for the KnowLeague web app. It is int
 - `/knowbucks coinflip amount` wagers KnowBucks on a cryptographically random 50/50 flip. A win returns twice the wager; a loss removes the wager.
 - `/knowbucks leaderboard [count]` publicly shows the top active server members by KnowBucks, with 10 entries by default and up to 25 on request.
 - `/knowbucks add`, `/knowbucks remove`, and `/knowbucks set` are available to members whose Discord role is selected in **Discord Configuration**.
-- `/event-create event-name [event-description] [event-date] [priority-roles]` posts a public event panel in the current General command channel. The creation confirmation is private.
+- `/event-create event-name [event-description] [event-date] [priority-roles]` posts a public event panel in any server channel where the bot can post the panel and add reactions. The creation confirmation is private.
 - `/join-placement` shows your position among current human members by latest join date. Choose either `member` to look up another member or `position` to find the person at that number. Discord user ID breaks ties.
 - `/join-placement-list` shows ten members at a time, with position, mention, current chat level and join date. Only the opener controls the pages. Both commands share an in-memory member list refreshed each Pacific day and invalidated on membership changes. Levels are fetched together for the visible page.
 - `/dice-roll upper-limit` publicly rolls a cryptographically random whole number from 1 through the selected upper limit. Set the limit to 2 for a simple coin flip.
@@ -54,7 +54,7 @@ Most non-administrative slash-command responses are public to the server, includ
 
 ## General command channel
 
-KnowLeague administrators can select one or more optional default commands channels in **Profile > Discord Account > Discord Configuration > General**. The selection applies to `/help`, `/rc`, `/event-create`, `/join-placement`, `/join-placement-list`, `/dice-roll`, `/xp`, `/leaderboard`, `/invite leaderboard`, `/knowbucks`, `/player`, and `/rob`; choosing **All channels** restores the default unrestricted behavior. Private commands, `/snipe`, administrator-only commands, Fishing, Collections, Anonymize, and `/league` retain their own feature boundaries and do not inherit this setting.
+KnowLeague administrators can select one or more optional default commands channels in **Profile > Discord Account > Discord Configuration > General**. The selection applies to `/help`, `/rc`, `/join-placement`, `/join-placement-list`, `/dice-roll`, `/xp`, `/leaderboard`, `/invite leaderboard`, `/knowbucks`, `/player`, and `/rob`; choosing **All channels** restores the default unrestricted behavior. Private commands, `/event-create`, `/snipe`, administrator-only commands, Fishing, Collections, Anonymize, and `/league` retain their own feature boundaries and do not inherit this setting.
 
 ## Anonymize
 
@@ -74,7 +74,7 @@ The General configuration tab can independently select an invite-tracker channel
 
 ## Event signups
 
-The bot needs **View Channel**, **Send Messages** (or **Send Messages in Threads**), **Embed Links**, **Read Message History** and **Add Reactions**. The optional `event-date` field accepts up to 160 characters of free-form text, such as `Saturday after Clash` or `TBD`. The panel title shows the event name followed by a dash and the date when supplied. Host and priority roles appear side by side, followed by the description and the numbered interest list.
+The bot needs **View Channel**, **Send Messages** (or **Send Messages in Threads**), **Embed Links**, **Read Message History** and **Add Reactions**. The optional `event-date` field accepts up to 160 characters of free-form text, such as `Saturday after Clash` or `TBD`. The panel title shows the event name followed by a dash and the date when supplied. The host appears above the description and the numbered interest list. The panel hides the priority roles.
 
 Priority roles accept mentions or IDs separated by spaces, or unique role names separated by commas. Matching any selected role at signup puts a member in the priority group. Reacting with any emoji signs up a human member, including the host. Removing the last reaction withdraws that member. Each group keeps reaction order. Rejoining takes a new position. Pages hold 25 members and keep continuous numbering.
 

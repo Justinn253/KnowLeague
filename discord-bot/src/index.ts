@@ -19,6 +19,8 @@ import { startDiscordFishingScheduler } from './fishing.js';
 import { startMiningWebsitePanelDeliveryScheduler } from './mining-website-panels.js';
 import { startDiscordMiningTopRoleScheduler } from './mining.js';
 import { startDiscordSkindleShareScheduler } from './skindle-shares.js';
+import { invalidateMemberSnapshot } from './guild-members.js';
+import { startMemberCounter } from './member-counter.js';
 import { reconcileStackedRewards } from './level-rewards.js';
 import { handleDisboardBump, restoreDisboardBumpReminder, startDisboardBumpReconciliation, stopDisboardBumpReminder } from './disboard.js';
 import { rememberDiscordMemberBan } from './audit-log-reasons.js';
@@ -54,6 +56,7 @@ const client = new Client({ intents: [
   // DISBOARD confirmation flows. See discord-bot/AGENTS.md for retention.
   GatewayIntentBits.MessageContent,
 ], partials: [Partials.Channel, Partials.Message, Partials.Reaction] });
+let stopMemberCounter: (() => void) | undefined;
 let voiceXpInitialReconciliation: Promise<void> = Promise.resolve();
 
 async function replyWithFailure(interaction: Parameters<typeof handleChatInputCommand>[0] | Parameters<typeof handleButtonInteraction>[0]) {
@@ -76,6 +79,7 @@ async function replyWithFailure(interaction: Parameters<typeof handleChatInputCo
 async function shutdown(signal: NodeJS.Signals) {
   console.info(`Received ${signal}; disconnecting KnowLeague Discord bot.`);
   stopDisboardBumpReminder();
+  stopMemberCounter?.();
   client.destroy();
   await closeLeagueAccountViewerBrowser();
 }
@@ -93,6 +97,7 @@ client.once(Events.ClientReady, (readyClient) => {
   // Completion reconciliation does not depend on the role/channel metadata
   // sync. Start it immediately so a transient sync failure cannot leave an
   // otherwise valid expedition active past its completion time.
+  stopMemberCounter = startMemberCounter(config, guild);
   startDiscordSkinClaimScheduler(config, guild);
   startDiscordSkinCollectionUpkeepScheduler(config);
   startDiscordFishingScheduler(config, guild);
@@ -247,6 +252,7 @@ client.on(Events.GuildMemberRemove, (member) => {
     return;
   }
 
+  invalidateMemberSnapshot(member.guild);
   void clearSkinCollection(config, member.id)
     .catch((error: unknown) => console.error('Discord member collection cleanup failed.', error));
   void handleDiscordMemberLeave(config, member)
@@ -263,6 +269,7 @@ client.on(Events.GuildMemberRemove, (member) => {
 
 client.on(Events.GuildMemberAdd, (member) => {
   if (member.guild.id !== config.guildId) return;
+  invalidateMemberSnapshot(member.guild);
   const sourceResolution = resolveDiscordJoinSource(config, member);
   void (async () => {
     let announcements = null;
@@ -278,6 +285,11 @@ client.on(Events.GuildMemberAdd, (member) => {
     await completeDiscordMemberJoin(config, member, source, announcements);
   })()
     .catch((error: unknown) => console.error('Discord member join processing failed.', error));
+});
+
+client.on(Events.GuildMemberUpdate, (previous, member) => {
+  if (member.guild.id !== config.guildId) return;
+  if (previous.premiumSinceTimestamp !== member.premiumSinceTimestamp) invalidateMemberSnapshot(member.guild);
 });
 
 client.on(Events.InviteCreate, (invite) => {

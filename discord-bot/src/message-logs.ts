@@ -1,4 +1,4 @@
-import { EmbedBuilder, type Guild, type Message } from 'discord.js';
+import { EmbedBuilder, escapeMarkdown, type Guild, type Message } from 'discord.js';
 import type { DiscordBotConfig } from './config.js';
 import {
   getRecentlyBannedDiscordUserIds,
@@ -7,7 +7,10 @@ import {
   type DiscordAuditReason,
 } from './audit-log-reasons.js';
 import { createBotServiceClient } from './supabase.js';
-import { getTrackedSnipeMessage, type TrackedSnipeMessage } from './snipe.js';
+import {
+  formatAttachmentLinks, getTrackedSnipeMessage, snapshotAttachments, withMessageImages,
+  type SnipedAttachment, type TrackedSnipeMessage,
+} from './snipe.js';
 
 type MessageLogSettings = {
   deletedMessageChannelId: string | null;
@@ -57,29 +60,45 @@ async function getMessageLogSettings(config: DiscordBotConfig): Promise<MessageL
   return value;
 }
 
-async function sendMessageLog(guild: Guild, channelId: string, embed: EmbedBuilder) {
+async function sendMessageLog(
+  guild: Guild, channelId: string, embed: EmbedBuilder, attachments: readonly SnipedAttachment[] = [],
+) {
   const channel = await guild.channels.fetch(channelId).catch(() => null);
   if (!channel?.isTextBased() || !channel.isSendable()) {
     console.warn(`Discord message-log channel ${channelId} is unavailable, not text-based, or not sendable.`);
     return;
   }
-  await channel.send({ allowedMentions: { parse: [] }, embeds: [embed] });
+  await channel.send({ allowedMentions: { parse: [] }, embeds: withMessageImages(embed, attachments) });
 }
 
 function authorLine(snapshot: TrackedSnipeMessage) {
-  return `<@${snapshot.authorId}>\n${truncate(snapshot.authorDisplayName, 120)}`;
+  return `<@${snapshot.authorId}> (${escapeMarkdown(snapshot.authorUsername)})`;
+}
+
+function messageContextFields(snapshot: TrackedSnipeMessage, linkToMessage = false) {
+  const channel = `<#${snapshot.channelId}>`;
+  const messageUrl = `https://discord.com/channels/${snapshot.guildId}/${snapshot.channelId}/${snapshot.messageId}`;
+  return [
+    { name: 'Author', value: authorLine(snapshot), inline: true },
+    { name: 'Channel', value: linkToMessage ? `${channel} · [Open message](${messageUrl})` : channel, inline: true },
+  ];
 }
 
 function affectedMemberList(snapshots: readonly TrackedSnipeMessage[]) {
-  const affectedMembers = new Map<string, { count: number; displayName: string }>();
+  const affectedMembers = new Map<string, { count: number; author: string }>();
   for (const snapshot of snapshots) {
-    const member = affectedMembers.get(snapshot.authorId) ?? { count: 0, displayName: snapshot.authorDisplayName };
+    const member = affectedMembers.get(snapshot.authorId) ?? { count: 0, author: authorLine(snapshot) };
     member.count += 1;
     affectedMembers.set(snapshot.authorId, member);
   }
-  return truncate([...affectedMembers.entries()]
-    .map(([userId, member]) => `<@${userId}> (${truncate(member.displayName, 80)}) · ${member.count} message${member.count === 1 ? '' : 's'}`)
+  return truncate([...affectedMembers.values()]
+    .map(({ author, count }) => `${author} · ${count} message${count === 1 ? '' : 's'}`)
     .join('\n'), 1_024);
+}
+
+function logFileFields(attachments: readonly SnipedAttachment[], name = 'Attachments') {
+  const links = formatAttachmentLinks(attachments);
+  return links ? [{ name, value: truncate(links, 1_024), inline: false }] : [];
 }
 
 export function buildDiscordDeletedMessagePanel(snapshot: TrackedSnipeMessage, reason: DiscordAuditReason) {
@@ -88,23 +107,32 @@ export function buildDiscordDeletedMessagePanel(snapshot: TrackedSnipeMessage, r
     .setAuthor({ name: 'Message deleted', iconURL: snapshot.authorAvatarUrl })
     .setDescription(messageText(snapshot.content, 3_500))
     .addFields(
-      { name: 'Author', value: authorLine(snapshot), inline: true },
-      { name: 'Channel', value: `<#${snapshot.channelId}>`, inline: true },
-      { name: reason.label, value: truncate(reason.detail, 1_024), inline: false },
+      ...messageContextFields(snapshot),
+      ...logFileFields(snapshot.attachments),
+      // Discord requires a non-empty field value even for a label-only reason.
+      { name: reason.label, value: reason.label === 'Self-deleted' ? '\u200B' : truncate(reason.detail, 1_024), inline: false },
     )
     .setFooter({ text: `Message ID: ${snapshot.messageId}` })
     .setTimestamp();
 }
 
-export function buildDiscordEditedMessagePanel(snapshot: TrackedSnipeMessage, updatedContent: string) {
-  const messageUrl = `https://discord.com/channels/${snapshot.guildId}/${snapshot.channelId}/${snapshot.messageId}`;
+function attachmentKey(attachment: SnipedAttachment) {
+  return attachment.id ?? attachment.url;
+}
+
+export function buildDiscordEditedMessagePanel(
+  snapshot: TrackedSnipeMessage, updatedContent: string, updatedAttachments = snapshot.attachments,
+) {
+  const filesChanged = formatAttachmentLinks(snapshot.attachments) !== formatAttachmentLinks(updatedAttachments);
   return new EmbedBuilder()
     .setColor(0xFEE75C)
     .setAuthor({ name: 'Message edited', iconURL: snapshot.authorAvatarUrl })
-    .setDescription(`**Author:** ${authorLine(snapshot)}\n**Channel:** <#${snapshot.channelId}> · [Open message](${messageUrl})`)
     .addFields(
+      ...messageContextFields(snapshot, true),
       { name: 'Before', value: messageText(snapshot.content), inline: false },
       { name: 'After', value: messageText(updatedContent), inline: false },
+      ...logFileFields(snapshot.attachments, filesChanged ? 'Before · Attachments' : 'Attachments'),
+      ...(filesChanged ? logFileFields(updatedAttachments, 'After · Attachments') : []),
     )
     .setFooter({ text: `Message ID: ${snapshot.messageId}` })
     .setTimestamp();
@@ -113,11 +141,18 @@ export function buildDiscordEditedMessagePanel(snapshot: TrackedSnipeMessage, up
 export async function logDiscordMessageEdit(config: DiscordBotConfig, message: Message) {
   if (!message.inGuild() || message.guildId !== config.guildId || message.author.bot || message.system) return;
   const snapshot = getTrackedSnipeMessage(message.id);
-  if (!snapshot || !canLogSnapshot(snapshot) || snapshot.content === message.content) return;
+  if (!snapshot || snapshot.guildId !== config.guildId || !canLogSnapshot(snapshot)) return;
+  const updated = snapshotAttachments(message);
+  // A delayed link preview or refreshed CDN signature is not a member edit.
+  const uploadIds = (attachments: readonly SnipedAttachment[]) => attachments.map((entry) => entry.id).filter(Boolean).join(',');
+  if (snapshot.content === message.content && uploadIds(snapshot.attachments) === uploadIds(updated)) return;
+  const content = message.content;
+  const media = new Map([...snapshot.attachments, ...updated].map((entry) => [attachmentKey(entry), entry]));
 
   const settings = await getMessageLogSettings(config);
   if (!settings.editedMessageChannelId) return;
-  await sendMessageLog(message.guild, settings.editedMessageChannelId, buildDiscordEditedMessagePanel(snapshot, message.content));
+  await sendMessageLog(message.guild, settings.editedMessageChannelId,
+    buildDiscordEditedMessagePanel(snapshot, content, updated), [...media.values()]);
 }
 
 export async function logDiscordMessageDeletion(config: DiscordBotConfig, guild: Guild, messageId: string) {
@@ -127,7 +162,7 @@ export async function logDiscordMessageDeletion(config: DiscordBotConfig, guild:
   const settings = await getMessageLogSettings(config);
   if (!settings.deletedMessageChannelId) return;
   const reason = await resolveDiscordMessageDeletionReason(guild, snapshot.authorId, snapshot.channelId);
-  await sendMessageLog(guild, settings.deletedMessageChannelId, buildDiscordDeletedMessagePanel(snapshot, reason));
+  await sendMessageLog(guild, settings.deletedMessageChannelId, buildDiscordDeletedMessagePanel(snapshot, reason), snapshot.attachments);
 }
 
 export async function logDiscordBulkMessageDeletion(config: DiscordBotConfig, guild: Guild, messageIds: readonly string[]) {
@@ -162,7 +197,7 @@ export async function logDiscordBulkMessageDeletion(config: DiscordBotConfig, gu
       const messageReason = bannedMemberIds.has(snapshot.authorId)
         ? { label: 'Deleted as part of a ban', detail: 'A Discord ban event was observed.' }
         : reason;
-      await sendMessageLog(guild, settings.deletedMessageChannelId, buildDiscordDeletedMessagePanel(snapshot, messageReason));
+      await sendMessageLog(guild, settings.deletedMessageChannelId, buildDiscordDeletedMessagePanel(snapshot, messageReason), snapshot.attachments);
     }
   }
 }

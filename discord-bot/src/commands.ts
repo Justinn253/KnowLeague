@@ -358,8 +358,18 @@ export const commandDefinitions = [
     .setName('profile')
     .setDescription('View your linked KnowLeague profile.'),
   new SlashCommandBuilder()
-    .setName('my-join-placement')
-    .setDescription('See when you joined compared with other current server members.'),
+    .setName('join-placement')
+    .setDescription('Find your join position, look up a member, or see who joined at a given number.')
+    .addUserOption((option) => option
+      .setName('member')
+      .setDescription('Current server member to look up. Defaults to you.'))
+    .addIntegerOption((option) => option
+      .setName('position')
+      .setDescription('Join number among current members, starting at 1. Use instead of member.')
+      .setMinValue(1)),
+  new SlashCommandBuilder()
+    .setName('join-placement-list')
+    .setDescription('Browse current members in join order with their chat levels and join dates.'),
   new SlashCommandBuilder()
     .setName('dice-roll')
     .setDescription('Roll a number from 1 to an upper limit.')
@@ -793,7 +803,7 @@ export const commandDefinitions = [
         .setRequired(true))),
   new SlashCommandBuilder()
     .setName('knowbucks')
-    .setDescription('View, pay, or manage KnowBucks.')
+    .setDescription('View, wager, or manage KnowBucks.')
     .addSubcommand((subcommand) => subcommand
       .setName('balance')
       .setDescription('View your KnowBucks balance or another member\'s balance.')
@@ -801,19 +811,6 @@ export const commandDefinitions = [
         .setName('member')
         .setDescription('Member whose KnowBucks balance to view. Defaults to you.')
         .setRequired(false)))
-    .addSubcommand((subcommand) => subcommand
-      .setName('pay')
-      .setDescription('Pay KnowBucks to another server member.')
-      .addUserOption((option) => option
-        .setName('member')
-        .setDescription('Member who should receive KnowBucks.')
-        .setRequired(true))
-      .addIntegerOption((option) => option
-        .setName('amount')
-        .setDescription('KnowBucks to pay, from 1 to 1,000,000,000.')
-        .setMinValue(1)
-        .setMaxValue(1_000_000_000)
-        .setRequired(true)))
     .addSubcommand((subcommand) => subcommand
       .setName('coinflip')
       .setDescription('Wager KnowBucks on a 50/50 coinflip. A win returns double your wager.')

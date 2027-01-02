@@ -9,6 +9,7 @@ export const DISCORD_LEVELING_DEFAULT_LEVEL_UP_MESSAGE_TEMPLATE = '🎉 {user} r
 
 export type DiscordLevelingSettings = {
   cooldownSeconds: number;
+  memberCountChannelId: string | null;
   disboardBumpChannelId: string | null;
   disboardBumpReminderRoleId: string | null;
   inviteJoinMessageChannelId: string | null;
@@ -42,6 +43,7 @@ export type DiscordGuildRole = {
 };
 
 export const DEFAULT_DISCORD_LEVELING_SETTINGS: DiscordLevelingSettings = {
+  memberCountChannelId: null,
   disboardBumpChannelId: null,
   disboardBumpReminderRoleId: null,
   inviteJoinMessageChannelId: null,

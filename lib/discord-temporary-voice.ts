@@ -1,4 +1,5 @@
 export type DiscordGuildVoiceChannel = {
+  canRename: boolean;
   categoryId: string | null;
   id: string;
   manageable: boolean;

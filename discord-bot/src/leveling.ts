@@ -512,7 +512,7 @@ export async function syncDiscordGuildTextChannels(config: DiscordBotConfig, gui
   }
 }
 
-/** Stores selectable voice-channel metadata for temporary-voice configuration. */
+/** Stores selectable voice-channel metadata for the counter and temporary channels. */
 export async function syncDiscordGuildVoiceChannels(config: DiscordBotConfig, guild: Guild) {
   if (guild.id !== config.guildId) return;
 
@@ -522,6 +522,7 @@ export async function syncDiscordGuildVoiceChannels(config: DiscordBotConfig, gu
     .map((channel) => {
       const permissions = channel!.permissionsFor(botMember);
       return {
+        can_rename: Boolean(permissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels])),
         category_id: channel!.parentId,
         channel_id: channel!.id,
         channel_name: channel!.name.slice(0, 100),

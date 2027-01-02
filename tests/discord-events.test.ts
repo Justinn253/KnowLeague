@@ -44,14 +44,13 @@ describe('event creation', () => {
     expect(() => parsePriorityRoles('Unknown', roles, config.guildId)).toThrow();
   });
 
-  it('groups the host and priority roles above the description and signup list', () => {
+  it('hides configured priority roles while showing the host above the description and signup list', () => {
     const event = { ...example(), schedule: 'Friday at 8 PM', description: 'Bring a friend.' };
     const panel = eventPanelView(event).embeds[0].toJSON();
     expect(panel.title).toBe('Friday games - Friday at 8 PM');
     expect(panel.description).toBeFalsy();
     expect(panel.fields).toEqual([
       { name: 'Host', value: `<@${host}>`, inline: true },
-      { name: 'Priority roles', value: `<@&${priority}>`, inline: true },
       { name: 'Description', value: event.description },
       { name: 'Interested (0)', value: 'No one has signed up yet.' },
     ]);
@@ -71,7 +70,7 @@ describe('event creation', () => {
       description: 'c'.repeat(1023) + '🎉' + 'd'.repeat(475) };
     const panel = eventPanelView(event).embeds[0].toJSON();
     expect(panel.description).toBe(`**${event.name} - ${event.schedule}**`);
-    const chunks = panel.fields!.slice(2, -1).map(({ value }) => value);
+    const chunks = panel.fields!.slice(1, -1).map(({ value }) => value);
     expect(chunks.join('')).toBe(event.description);
     expect(chunks[1]).toMatch(/^🎉/);
   });
@@ -137,6 +136,7 @@ describe('event signups', () => {
     expect(channel.send).toHaveBeenCalledOnce();
     expect(message.react).toHaveBeenCalledWith('✅');
     expect(requests[0].body.interested).toEqual([]);
+    expect(requests[0].body.priority_role_ids).toEqual([priority]);
     expect(requests[0].body.schedule).toBe(options['event-date']);
     expect(channel.send.mock.calls[0][0].embeds[0].toJSON().title).toBe('Custom games - Friday after Clash, time TBD!');
     const reaction = { message, emoji: { name: '✅' } } as unknown as MessageReaction;
@@ -145,6 +145,7 @@ describe('event signups', () => {
     });
     await Promise.all([react('bot'), react('one'), react('two'), react('special'), react('one', 'remove'), react('one')]);
     expect(message.edit).toHaveBeenCalledTimes(5);
+    expect(JSON.stringify(message.edit.mock.calls)).not.toContain(`<@&${priority}>`);
     expect(message.edit.mock.calls.at(-1)?.[0].embeds[0].toJSON().fields.at(-1).value)
       .toBe('**1.** <@special>\n**2.** <@two>\n**3.** <@one>');
     expect(requests.at(-1)?.body.interested.map((member) => member.id)).toEqual(['two', 'special', 'one']);

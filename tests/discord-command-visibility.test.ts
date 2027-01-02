@@ -120,6 +120,7 @@ describe('Discord slash-command visibility', () => {
     expect(requiresDefaultCommandChannel('xp', 'add')).toBe(false);
     expect(requiresDefaultCommandChannel('knowbucks', 'set')).toBe(false);
     expect(requiresDefaultCommandChannel('steal-emoji', null)).toBe(false);
+    expect(requiresDefaultCommandChannel('event-create', null)).toBe(false);
     expect(requiresDefaultCommandChannel('snipe', null)).toBe(false);
     expect(requiresDefaultCommandChannel('link', null)).toBe(false);
     expect(requiresDefaultCommandChannel('profile', null)).toBe(false);

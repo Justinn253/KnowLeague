@@ -106,13 +106,6 @@ export function eventPanelView(event: EventPanel, requestedPage = 0) {
   else panel.setDescription(`**${heading}**`);
 
   panel.addFields({ name: 'Host', value: `<@${event.host_id}>`, inline: true });
-  if (event.priority_role_ids.length) {
-    panel.addFields({
-      name: 'Priority roles',
-      value: event.priority_role_ids.map((id) => `<@&${id}>`).join(' '),
-      inline: true,
-    });
-  }
   if (event.description) panel.addFields(...descriptionFields(event.description));
   panel.addFields({
     name: `Interested (${members.length})`,

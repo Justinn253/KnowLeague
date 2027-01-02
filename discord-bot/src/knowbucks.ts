@@ -12,11 +12,6 @@ type KnowBucksUpdateRow = {
   previous_balance: number;
 };
 
-type KnowBucksPaymentRow = {
-  recipient_balance: number;
-  sender_balance: number;
-};
-
 type KnowBucksCoinflipRow = {
   current_balance: number;
   wager_amount: number;
@@ -107,29 +102,6 @@ export async function updateKnowBucks(
   }
   invalidateKnowBucksLeaderboardCache();
   return update;
-}
-
-export async function payKnowBucks(
-  config: DiscordBotConfig,
-  senderDiscordUserId: string,
-  recipientDiscordUserId: string,
-  amount: number,
-) {
-  const { data, error } = await createBotServiceClient(config).rpc('pay_discord_knowbucks', {
-    p_amount: amount,
-    p_guild_id: config.guildId,
-    p_recipient_discord_user_id: recipientDiscordUserId,
-    p_sender_discord_user_id: senderDiscordUserId,
-  });
-  if (error) {
-    throw new Error(`Unable to pay KnowBucks: ${error.message}`);
-  }
-  const payment = getFirstResult(data as KnowBucksPaymentRow | KnowBucksPaymentRow[] | null);
-  if (!payment) {
-    throw new Error('KnowBucks payment did not return a result.');
-  }
-  invalidateKnowBucksLeaderboardCache();
-  return payment;
 }
 
 export async function flipKnowBucks(

@@ -1,26 +1,135 @@
 // @vitest-environment node
-import { Collection, type Guild, type GuildMember } from 'discord.js';
+import { ChannelType, Collection, type Guild, type GuildMember } from 'discord.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { serializedCommandDefinitions } from '../discord-bot/src/commands';
 import type { DiscordBotConfig } from '../discord-bot/src/config';
-import { getJoinPlacement, ordinal } from '../discord-bot/src/guild-members';
+import { getMemberSnapshot, invalidateMemberSnapshot, ordinal, pacificDay } from '../discord-bot/src/guild-members';
+import { memberCounterName, startMemberCounter } from '../discord-bot/src/member-counter';
+import { buildJoinPlacementPage, handleJoinPlacementCommand } from '../discord-bot/src/join-placement';
+import { createBotServiceClient } from '../discord-bot/src/supabase';
 import { highestRewardRoles, reconcileStackedRewards, syncLevelRewardRoles } from '../discord-bot/src/level-rewards';
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('join placement', () => {
   it('uses current human members across multiple pages, breaking join ties by user ID', async () => {
-    expect(serializedCommandDefinitions().some(({ name }) => name === 'my-join-placement')).toBe(true);
+    const commands = serializedCommandDefinitions();
+    expect(commands.some(({ name }) => name === 'my-join-placement')).toBe(false);
+    expect(commands.some(({ name }) => name === 'join-placement-list')).toBe(true);
+    const lookup = commands.find(({ name }) => name === 'join-placement');
+    expect(lookup?.options?.map(({ name }) => name)).toEqual(['member', 'position']);
     const page = new Collection<string, object>();
     for (let i = 1; i <= 1000; i++) {
-      page.set(String(i), { id: String(i), joinedTimestamp: i, user: { bot: i === 2 } });
+      page.set(String(i), { id: String(i), joinedTimestamp: i, premiumSinceTimestamp: i < 4 ? 123 : null, user: { bot: i === 2 } });
     }
     const caller = { id: '1001', joinedTimestamp: 34, user: { bot: false } };
     const list = vi.fn().mockResolvedValueOnce(page).mockResolvedValueOnce(new Collection([[caller.id, caller]]));
-    expect(await getJoinPlacement({ members: { list } } as unknown as Guild, caller.id)).toEqual({ position: 34, total: 1000 });
+    const guild = { members: { list } } as unknown as Guild;
+    const snapshot = await getMemberSnapshot(guild);
+    expect(snapshot.placements?.[33].id).toBe(caller.id);
+    expect(snapshot.members).toBe(1000);
+    expect(snapshot.boosters).toBe(2);
+    expect(await getMemberSnapshot(guild)).toBe(snapshot);
+    expect(list).toHaveBeenCalledTimes(2);
     expect(list).toHaveBeenLastCalledWith({ limit: 1000, after: '1000', cache: false });
     expect([1, 2, 3, 11, 12, 13, 21, 34, 112].map(ordinal))
       .toEqual(['1st', '2nd', '3rd', '11th', '12th', '13th', '21st', '34th', '112th']);
+  });
+
+  it('refreshes the snapshot after member changes and handles midnight in winter and summer', async () => {
+    const list = vi.fn().mockResolvedValue(new Collection());
+    const guild = { members: { list } } as unknown as Guild;
+    await Promise.all([getMemberSnapshot(guild), getMemberSnapshot(guild)]);
+    invalidateMemberSnapshot(guild);
+    await getMemberSnapshot(guild);
+    expect(list).toHaveBeenCalledTimes(2);
+    for (const midnight of ['2027-01-02T08:00:00Z', '2027-07-02T07:00:00Z']) {
+      const ms = Date.parse(midnight);
+      expect(pacificDay(ms - 1)).not.toEqual(pacificDay(ms));
+    }
+    expect(memberCounterName(500, 20)).toBe('〔Members - 500 | Boosters - 20〕');
+  });
+
+  it('looks up the caller, another member or a specific join number without pinging them', async () => {
+    const people = ['10', '11'].map((id) => ({ id, joinedTimestamp: Number(id) * 1000, user: { bot: false } }));
+    const list = vi.fn().mockResolvedValue(new Collection(people.map((member) => [member.id, member])));
+    const config = { guildId: '123' } as DiscordBotConfig;
+    const guild = { id: config.guildId, members: { list } };
+    const run = async (id: string | null, position: number | null) => {
+      const interaction = {
+        guild, user: { id: '10' }, commandName: 'join-placement',
+        options: { getUser: () => id && { id }, getInteger: () => position },
+        deferReply: vi.fn(), reply: vi.fn(), editReply: vi.fn(),
+      };
+      await handleJoinPlacementCommand(interaction as unknown as Parameters<typeof handleJoinPlacementCommand>[0], config);
+      return interaction;
+    };
+    for (const [id, position, expected] of [[null, null, '<@10> joined **1st**'], ['11', null, '<@11> joined **2nd**'], [null, 2, '<@11> joined **2nd**']] as const) {
+      const result = (await run(id, position)).editReply.mock.calls[0][0];
+      expect(result.embeds[0].toJSON().description).toContain(expected);
+      expect(result.embeds[0].toJSON().footer).toBeUndefined();
+      expect(result.allowedMentions.parse).toEqual([]);
+    }
+    expect((await run(null, 3)).editReply).toHaveBeenCalledWith('Choose a join position between 1 and 2.');
+    expect((await run('11', 2)).reply).toHaveBeenCalledOnce();
+    expect(list).toHaveBeenCalledOnce();
+  });
+
+  it('paginates join positions with live levels and missing-level defaults', () => {
+    const placements = Array.from({ length: 12 }, (_, i) => ({ id: String(101 + i), joinedTimestamp: 1000 * i }));
+    const page = buildJoinPlacementPage(placements, new Map([['111', 32]]), '123', 1);
+    expect(page.embeds[0].toJSON().fields).toEqual([
+      { name: 'Position', value: '11\n12', inline: true },
+      { name: 'Member', value: '<@111>\n<@112>', inline: true },
+      { name: 'Level · Join date', value: '` 32`  <t:10:d>\n`  0`  <t:11:d>', inline: true },
+    ]);
+    expect(page.components[0].components.map((button) => button.toJSON().disabled)).toEqual([false, false, true, true]);
+  });
+});
+
+describe('voice channel counter', () => {
+  it('updates immediately on assignment and at midnight Pacific, skipping unrelated saves', async () => {
+    const config = { guildId: '123456789012345678', supabaseUrl: 'https://counter.test', supabaseServiceRoleKey: 'test' } as DiscordBotConfig;
+    const channel = {
+      guild: { id: config.guildId }, name: 'Stats', type: ChannelType.GuildVoice,
+      permissionsFor: () => ({ has: () => true }), setName: vi.fn(),
+    };
+    const people = new Collection([['1', { id: '1', joinedTimestamp: 1, user: { bot: false }, premiumSinceTimestamp: 123 }]]);
+    const list = vi.fn().mockResolvedValue(people);
+    const guild = { id: config.guildId, channels: { fetch: vi.fn().mockResolvedValue(channel) }, members: { me: {}, list } };
+    let channelId = '200000000000000000';
+    vi.stubGlobal('fetch', async () => Response.json({ member_count_channel_id: channelId }));
+    const db = createBotServiceClient(config);
+    const subscription = { on: vi.fn().mockReturnThis(), subscribe: vi.fn().mockReturnThis() };
+    const listen = vi.spyOn(db, 'channel').mockReturnValue(subscription as unknown as ReturnType<typeof db.channel>);
+    const remove = vi.spyOn(db, 'removeChannel').mockResolvedValue('ok');
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2027-01-02T07:53:00Z'));
+    const stop = startMemberCounter(config, guild as unknown as Guild);
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      expect(channel.setName.mock.calls[0]?.[0]).toBe('〔Members - 1 | Boosters - 1〕');
+      people.set('2', { id: '2', joinedTimestamp: 2, user: { bot: false }, premiumSinceTimestamp: 456 });
+      expect(listen).toHaveBeenCalledWith('member-counter:' + config.guildId, { config: { private: true } });
+      expect(subscription.on).toHaveBeenCalledWith('broadcast', { event: 'refresh' }, expect.any(Function));
+      const refresh = subscription.on.mock.calls[0][2];
+      channelId = '300000000000000000';
+      refresh();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(guild.channels.fetch).toHaveBeenLastCalledWith(channelId);
+      expect(channel.setName.mock.calls[1]?.[0]).toBe('〔Members - 2 | Boosters - 2〕');
+      refresh();
+      await vi.advanceTimersByTimeAsync(7 * 60_000 - 1);
+      expect(list).toHaveBeenCalledTimes(2);
+      people.delete('2');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(channel.setName.mock.calls[2]?.[0]).toBe('〔Members - 1 | Boosters - 1〕');
+    } finally {
+      stop?.();
+      expect(remove).toHaveBeenCalledWith(subscription);
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -58,6 +58,7 @@ export const runtime = 'nodejs';
 
 type StoredSettingsRow = {
   cooldown_seconds: number;
+  member_count_channel_id: string | null;
   disboard_bump_channel_id: string | null;
   disboard_bump_reminder_role_id: string | null;
   enabled: boolean;
@@ -114,6 +115,7 @@ type StoredGuildChannelRow = {
 };
 
 type StoredGuildVoiceChannelRow = {
+  can_rename: boolean;
   category_id: string | null;
   channel_id: string;
   channel_name: string;
@@ -214,6 +216,7 @@ type LevelingSettingsBody = {
   anonymizeViewRoleIds?: unknown;
   collectionAdminRoleIds?: unknown;
   cooldownSeconds?: unknown;
+  memberCountChannelId?: unknown;
   disboardBumpChannelId?: unknown;
   disboardBumpReminderRoleId?: unknown;
   inviteJoinMessageChannelId?: unknown;
@@ -280,6 +283,7 @@ function getDiscordGuildId() {
 function toSettings(row: StoredSettingsRow | null): DiscordLevelingSettings {
   return row ? {
     cooldownSeconds: row.cooldown_seconds,
+    memberCountChannelId: row.member_count_channel_id,
     disboardBumpChannelId: row.disboard_bump_channel_id,
     disboardBumpReminderRoleId: row.disboard_bump_reminder_role_id,
     enabled: row.enabled,
@@ -310,6 +314,7 @@ function toGuildChannel(row: StoredGuildChannelRow): DiscordGuildChannel {
 
 function toGuildVoiceChannel(row: StoredGuildVoiceChannelRow): DiscordGuildVoiceChannel {
   return {
+    canRename: row.can_rename,
     categoryId: row.category_id,
     id: row.channel_id,
     manageable: row.manageable,
@@ -469,7 +474,7 @@ async function getLevelingData(guildId: string) {
     minigameSimulationRolesResult,
   ] = await Promise.all([
     supabase.from('discord_leveling_settings')
-      .select('enabled, voice_xp_per_minute, voice_xp_daily_hours, xp_per_message, cooldown_seconds, level_up_message_enabled, level_up_message_channel_id, level_up_message_template, leaderboard_top_role_id, disboard_bump_channel_id, disboard_bump_reminder_role_id, invite_join_message_channel_id, invite_join_message_template, welcome_join_message_channel_id, welcome_join_message_template, leave_message_channel_id, message_delete_log_channel_id, message_edit_log_channel_id')
+      .select('enabled, voice_xp_per_minute, voice_xp_daily_hours, xp_per_message, cooldown_seconds, level_up_message_enabled, level_up_message_channel_id, level_up_message_template, leaderboard_top_role_id, member_count_channel_id, disboard_bump_channel_id, disboard_bump_reminder_role_id, invite_join_message_channel_id, invite_join_message_template, welcome_join_message_channel_id, welcome_join_message_template, leave_message_channel_id, message_delete_log_channel_id, message_edit_log_channel_id')
       .eq('guild_id', guildId)
       .maybeSingle<StoredSettingsRow>(),
     supabase.from('discord_guild_roles')
@@ -510,7 +515,7 @@ async function getLevelingData(guildId: string) {
       .order('channel_name', { ascending: true })
       .returns<StoredGuildChannelRow[]>(),
     supabase.from('discord_guild_voice_channels')
-      .select('channel_id, channel_name, category_id, position, manageable')
+      .select('channel_id, channel_name, category_id, position, manageable, can_rename')
       .eq('guild_id', guildId)
       .order('position', { ascending: true })
       .order('channel_name', { ascending: true })
@@ -955,6 +960,7 @@ export const PUT = withApiMetrics('/api/discord/leveling', async function PUT(re
     const levelUpMessageTemplate = parseOptionalMessageTemplate(body.levelUpMessageTemplate, 'Level-up message');
     if (!levelUpMessageTemplate) throw new ApiError(400, 'Level-up messages must contain between 1 and 500 characters.');
     const levelUpMessageChannelId = parseOptionalSnowflake(body.levelUpMessageChannelId, 'Level-up channel ID');
+    const memberCountChannelId = parseOptionalSnowflake(body.memberCountChannelId, 'Member counter voice channel ID');
     const disboardBumpChannelId = parseOptionalSnowflake(body.disboardBumpChannelId, 'DISBOARD bump channel ID');
     const disboardBumpReminderRoleId = parseOptionalSnowflake(body.disboardBumpReminderRoleId, 'DISBOARD reminder role ID');
     if (disboardBumpReminderRoleId && !disboardBumpChannelId) {
@@ -1032,9 +1038,9 @@ export const PUT = withApiMetrics('/api/discord/leveling', async function PUT(re
       .returns<Array<Pick<StoredGuildChannelRow, 'channel_id' | 'sendable'>>>();
     if (channelsError) throw channelsError;
     const { data: voiceChannels, error: voiceChannelsError } = await supabase.from('discord_guild_voice_channels')
-      .select('channel_id, category_id, manageable')
+      .select('channel_id, category_id, manageable, can_rename')
       .eq('guild_id', guildId)
-      .returns<Array<Pick<StoredGuildVoiceChannelRow, 'category_id' | 'channel_id' | 'manageable'>>>();
+      .returns<Array<Pick<StoredGuildVoiceChannelRow, 'category_id' | 'channel_id' | 'manageable' | 'can_rename'>>>();
     if (voiceChannelsError) throw voiceChannelsError;
 
     const assignableRoleIds = new Set((roles ?? []).filter((role) => role.assignable).map((role) => role.role_id));
@@ -1112,6 +1118,11 @@ export const PUT = withApiMetrics('/api/discord/leveling', async function PUT(re
       throw new ApiError(400, 'Keep the top Miner role dedicated to the Mining leaderboard.');
     }
     const sendableChannelIds = new Set((channels ?? []).filter((channel) => channel.sendable).map((channel) => channel.channel_id));
+    if (memberCountChannelId && !(voiceChannels ?? []).some((channel) => (
+      channel.channel_id === memberCountChannelId && channel.can_rename
+    ))) {
+      throw new ApiError(400, 'Choose a voice channel where KnowLeague has View Channel and Manage Channels.');
+    }
     if (temporaryVoiceJoinToCreateChannelId && !(voiceChannels ?? []).some((channel) => (
       channel.channel_id === temporaryVoiceJoinToCreateChannelId && channel.manageable && channel.category_id !== null
     ))) {
@@ -1209,6 +1220,7 @@ export const PUT = withApiMetrics('/api/discord/leveling', async function PUT(re
       .update({
         voice_xp_per_minute: voiceXpPerMinute,
         voice_xp_daily_hours: voiceXpDailyHours,
+        member_count_channel_id: memberCountChannelId,
         disboard_bump_channel_id: disboardBumpChannelId,
         disboard_bump_reminder_role_id: disboardBumpReminderRoleId,
         invite_join_message_channel_id: inviteJoinMessageChannelId,
@@ -1221,6 +1233,19 @@ export const PUT = withApiMetrics('/api/discord/leveling', async function PUT(re
       })
       .eq('guild_id', guildId);
     if (disboardSettingsError) throw disboardSettingsError;
+
+    // Signal only after the setting is committed. The bot reads the selected
+    // channel itself and also checks periodically if Realtime is unavailable.
+    try {
+      const updates = supabase.channel(`member-counter:${guildId}`, { config: { private: true } });
+      try {
+        await updates.httpSend('refresh', {}, { timeout: 2_000 });
+      } finally {
+        await supabase.removeChannel(updates);
+      }
+    } catch {
+      console.warn('Member counter notification failed. The bot will retry on its scheduled check.');
+    }
     const { error: generalCommandChannelsError } = await supabase.rpc('replace_discord_general_command_channels', {
       p_command_channel_ids: generalCommandChannelIds,
       p_guild_id: guildId,

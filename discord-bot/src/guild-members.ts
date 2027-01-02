@@ -19,24 +19,54 @@ export function ordinal(position: number) {
   return position.toLocaleString('en-US') + suffix;
 }
 
-type JoinRecord = { id: string; joinedTimestamp: number };
+export type JoinRecord = { id: string; joinedTimestamp: number };
+type MemberSnapshot = {
+  members: number;
+  boosters: number;
+  placements: readonly JoinRecord[] | null;
+};
 
-export async function getJoinPlacement(guild: Guild, userId: string) {
-  const current: JoinRecord[] = [];
+const pacificCalendar = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+export function pacificDay(now = Date.now()) {
+  return pacificCalendar.format(now);
+}
+
+const snapshots = new WeakMap<Guild, { day: string; promise: Promise<MemberSnapshot> }>();
+
+export function invalidateMemberSnapshot(guild: Guild) {
+  snapshots.delete(guild);
+}
+
+async function loadMemberSnapshot(guild: Guild): Promise<MemberSnapshot> {
+  const placements: JoinRecord[] = [];
+  let members = 0;
+  let boosters = 0;
   for await (const page of listHumanMembers(guild)) {
-    for (const { id, joinedTimestamp } of page) {
-      if (joinedTimestamp === null) return null;
-      current.push({ id, joinedTimestamp });
+    for (const member of page) {
+      members++;
+      if (member.premiumSinceTimestamp != null) boosters++;
+      if (member.joinedTimestamp !== null) {
+        placements.push({ id: member.id, joinedTimestamp: member.joinedTimestamp });
+      }
     }
   }
-  const caller = current.find((member) => member.id === userId);
-  if (!caller) return null;
-  let position = 1;
-  for (const member of current) {
-    if (member.joinedTimestamp < caller.joinedTimestamp
-      || (member.joinedTimestamp === caller.joinedTimestamp && BigInt(member.id) < BigInt(caller.id))) {
-      position++;
-    }
-  }
-  return { position, total: current.length };
+  placements.sort((a, b) => a.joinedTimestamp - b.joinedTimestamp
+    || a.id.length - b.id.length || a.id.localeCompare(b.id));
+  // A missing join date must not silently shift everyone else's placement.
+  return { members, boosters, placements: placements.length === members ? placements : null };
+}
+
+export function getMemberSnapshot(guild: Guild) {
+  const day = pacificDay();
+  const cached = snapshots.get(guild);
+  if (cached?.day === day) return cached.promise;
+  const promise = loadMemberSnapshot(guild).catch((error) => {
+    if (snapshots.get(guild)?.promise === promise) invalidateMemberSnapshot(guild);
+    throw error;
+  });
+  snapshots.set(guild, { day, promise });
+  return promise;
 }

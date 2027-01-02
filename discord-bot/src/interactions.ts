@@ -1,6 +1,8 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { ButtonBuilder, ButtonStyle, EmbedBuilder, escapeMarkdown, MessageFlags, PermissionFlagsBits, type ButtonInteraction, type ChatInputCommandInteraction, type Guild, type GuildMember, type Message } from 'discord.js';
-import { getJoinPlacement, ordinal } from './guild-members.js';
+import { handleEventCreate } from './event-create.js';
+import { handleEventPage } from './event-signups.js';
+import { handleJoinPlacementButton, handleJoinPlacementCommand } from './join-placement.js';
 import type { DiscordBotConfig } from './config.js';
 import {
   addManualXp,
@@ -11,7 +13,7 @@ import {
   reconcileLevelRewardRoles,
   setManualLevel,
 } from './leveling.js';
-import { flipKnowBucks, getKnowBucksBalance, getKnowBucksLeaderboard, payKnowBucks, purchaseSnipe, updateKnowBucks } from './knowbucks.js';
+import { flipKnowBucks, getKnowBucksBalance, getKnowBucksLeaderboard, purchaseSnipe, updateKnowBucks } from './knowbucks.js';
 import { importExternalMessageEmojis } from './emoji-import.js';
 import { importExternalMessageStickers } from './sticker-import.js';
 import {
@@ -76,7 +78,7 @@ import {
   type DiscordTemporaryVoiceMemberAction,
 } from './temporary-voice-channels.js';
 import { getLinkedLeagueAccount, linkLeagueAccount } from './league-accounts.js';
-import { formatSnipedMessage, getSnipeImageAttachments, getSnipedMessage } from './snipe.js';
+import { formatSnipedMessage, getSnipedMessage, withMessageImages } from './snipe.js';
 import {
   captureChampionCatalogue,
   captureLeagueAccountViewer,
@@ -1213,7 +1215,9 @@ function helpFields(tab: HelpTab): HelpField[] {
     { name: '/help', value: 'Open this command guide.' },
     { name: '/rc', value: 'Repeat your most recent slash command with the same options.' },
     { name: '/link, /profile', value: 'Link your Discord account to KnowLeague or open your linked public profile.' },
-    { name: '/my-join-placement', value: 'See your join position among current human members.' },
+    { name: '/event-create event-name [event-description] [event-date] [priority-roles]', value: 'Post a signup panel. React to join and remove your reactions to leave. Priority roles go first.' },
+    { name: '/join-placement [member] [position]', value: 'Find your join position, another member’s position, or the member at a given number.' },
+    { name: '/join-placement-list', value: 'Page through current members in join order with chat levels and dates.' },
     { name: '/dice-roll upper-limit', value: 'Roll a random number from 1 through the chosen upper limit.' },
     { name: '/create-vc name [status] [maximum-users] [excluded-users] [included-users]', value: 'Privately create a configured temporary voice channel. Access lists accept @mentions or IDs; excluded-users also accepts All. Requires a creator role.' },
     { name: '/config-vc [visibility] [...]', value: 'Privately update the temporary voice channel you own while you are in it. Add or clear exclusion and inclusion lists; clear either list with All.' },
@@ -1225,7 +1229,7 @@ function helpFields(tab: HelpTab): HelpField[] {
     { name: '/xp add, /xp set-level', value: 'Manage chat XP. Requires a role selected in Discord Configuration.' },
     { name: '/leaderboard [count]', value: 'Show the server’s active chat-XP leaderboard.' },
     { name: '/invite leaderboard [user]', value: 'Show the top ten inviters or a member’s current invite total.' },
-    { name: '/knowbucks balance, pay, coinflip, leaderboard', value: 'View, transfer, wager, or rank KnowBucks.' },
+    { name: '/knowbucks balance, coinflip, leaderboard', value: 'View, wager, or rank KnowBucks.' },
     { name: '/knowbucks add, remove, set', value: 'Manage balances. Requires a role selected in Discord Configuration.' },
     { name: '/riftbound shop, buy, open, inventory', value: 'Use KnowBucks for linked-account mock Riftbound packs and boxes, then browse the separate Mock website inventory.' },
     { name: '/player stats, inventory, shop', value: 'View progression and equipment, or buy shared skills and robbery equipment.' },
@@ -2669,38 +2673,6 @@ async function handleKnowBucksCommand(interaction: ChatInputCommandInteraction, 
     return;
   }
 
-  if (subcommand === 'pay') {
-    const targetUser = interaction.options.getUser('member', true);
-    if (targetUser.bot) {
-      await interaction.reply({ content: 'Bot accounts cannot hold KnowBucks.' });
-      return;
-    }
-    if (targetUser.id === interaction.user.id) {
-      await interaction.reply({ content: 'You cannot pay KnowBucks to yourself.' });
-      return;
-    }
-
-    const amount = interaction.options.getInteger('amount', true);
-    try {
-      const payment = await payKnowBucks(config, interaction.user.id, targetUser.id, amount);
-      await interaction.reply({
-        embeds: [
-          new EmbedBuilder()
-            .setColor(0xF59E0B)
-            .setTitle('KnowBucks payment complete')
-            .setDescription(`Paid **${formatXp(amount)} KnowBucks** to ${targetUser}.\nYour balance: **${formatXp(payment.sender_balance)} KnowBucks**.`),
-        ],
-      });
-    } catch (error) {
-      if (error instanceof Error && error.message.includes('Insufficient KnowBucks balance')) {
-        await interaction.reply({ content: 'You do not have enough KnowBucks for that payment.' });
-        return;
-      }
-      throw error;
-    }
-    return;
-  }
-
   if (!(await canManageLevelingStaffCommands(interaction, config))) {
     return;
   }
@@ -2740,24 +2712,16 @@ async function handleSnipeCommand(interaction: ChatInputCommandInteraction, conf
 
   try {
     const purchase = await purchaseSnipe(config, interaction.user.id);
-    const imageAttachments = getSnipeImageAttachments(sniped);
     const snipeEmbed = new EmbedBuilder()
       .setColor(0x64748B)
       .setTitle('Last deleted message')
       .setDescription(formatSnipedMessage(sniped))
       .setFooter({ text: `1,000 KnowBucks spent | Your balance: ${formatXp(purchase.current_balance)} KnowBucks` })
       .setTimestamp(sniped.deletedAt);
-    if (imageAttachments[0]) snipeEmbed.setImage(imageAttachments[0].url);
 
     await interaction.reply({
       allowedMentions: { parse: [] },
-      embeds: [
-        snipeEmbed,
-        ...imageAttachments.slice(1).map((attachment, index) => new EmbedBuilder()
-          .setColor(0x64748B)
-          .setTitle(`Image attachment ${index + 2}`)
-          .setImage(attachment.url)),
-      ],
+      embeds: withMessageImages(snipeEmbed, sniped.attachments),
     });
   } catch (error) {
     if (error instanceof Error && error.message.includes('Insufficient KnowBucks balance')) {
@@ -5361,6 +5325,8 @@ async function handleRiftboundMockButtonInteraction(interaction: ButtonInteracti
 
 export async function handleButtonInteraction(interaction: ButtonInteraction, config: DiscordBotConfig) {
   if (interaction.guildId !== config.guildId) return;
+  if (await handleEventPage(interaction, config)) return;
+  if (await handleJoinPlacementButton(interaction, config)) return;
   if (await handleHelpButtonInteraction(interaction)) return;
   if (await handleRiftboundMockButtonInteraction(interaction, config)) return;
   if (await handlePlayerButtonInteraction(interaction, config)) return;
@@ -5555,20 +5521,13 @@ export async function handleChatInputCommand(
     return;
   }
 
-  if (interaction.commandName === 'my-join-placement' && interaction.guild) {
-    await interaction.deferReply();
-    const placement = await getJoinPlacement(interaction.guild, interaction.user.id);
-    if (!placement) {
-      await interaction.editReply('Discord could not provide complete join dates. Please try again later.');
-      return;
-    }
-    await interaction.editReply({
-      embeds: [new EmbedBuilder()
-        .setColor(0xF59E0B)
-        .setTitle('Your join placement')
-        .setDescription(`You joined **${ordinal(placement.position)}** out of **${formatXp(placement.total)}** current members.`)
-        .setFooter({ text: 'Excludes bots and uses each member’s latest join date.' })],
-    });
+  if (interaction.commandName === 'event-create') {
+    await handleEventCreate(interaction, config);
+    return;
+  }
+
+  if (interaction.commandName === 'join-placement' || interaction.commandName === 'join-placement-list') {
+    await handleJoinPlacementCommand(interaction, config);
     return;
   }
 

@@ -9,13 +9,12 @@ type SerializedSubcommand = {
 };
 
 describe('Discord KnowBucks command contract', () => {
-  it('registers balance, payment, games, leaderboard, and staff management subcommands', () => {
+  it('registers balance, games, leaderboard, and staff management subcommands', () => {
     const command = serializedCommandDefinitions().find((definition) => definition.name === 'knowbucks');
 
     expect(command).toBeDefined();
     expect(command?.options?.map((option) => option.name)).toEqual([
       'balance',
-      'pay',
       'coinflip',
       'leaderboard',
       'add',
@@ -31,11 +30,10 @@ describe('Discord KnowBucks command contract', () => {
       option as SerializedSubcommand,
     ]));
     const setAmount = subcommands.get('set')?.options?.find((option) => option.name === 'amount');
-    const payAmount = subcommands.get('pay')?.options?.find((option) => option.name === 'amount');
     const coinflipAmount = subcommands.get('coinflip')?.options?.find((option) => option.name === 'amount');
 
     expect(setAmount?.min_value).toBe(0);
-    expect(payAmount?.min_value).toBe(1);
+    expect(subcommands.has('pay')).toBe(false);
     expect(coinflipAmount?.min_value).toBe(1);
   });
 

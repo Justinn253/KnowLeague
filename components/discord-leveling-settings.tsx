@@ -717,6 +717,29 @@ export function DiscordLevelingSettings() {
           </section>
           <section className="rounded-3xl border border-white/10 bg-slate-950/80 p-4 sm:p-5">
             <div>
+              <h2 className="text-lg font-black text-white">Member and booster counter</h2>
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-400">KnowLeague updates the counter as soon as you save a new channel and at midnight Pacific each day. Bots are excluded and each booster counts once.</p>
+              <p className="mt-2 font-semibold text-slate-200">〔Members - 500 | Boosters - 20〕</p>
+            </div>
+            <div className="mt-4 max-w-xl">
+              <AppSelectMenu
+                label="Counter voice channel"
+                value={data.settings.memberCountChannelId ?? ''}
+                onChange={(channelId) => updateSettings('memberCountChannelId', channelId || null)}
+                headerDescription="Requires View Channel and Manage Channels. Disabling the counter leaves the last channel name in place."
+                searchable
+                searchPlaceholder="Type a voice channel name or ID"
+                options={[
+                  { value: '', label: 'Counter disabled', description: 'Keep voice channel names unchanged.' },
+                  ...data.voiceChannels.filter((channel) => channel.canRename).map((channel) => ({
+                    value: channel.id, label: channel.name, description: 'Voice channel ID: ' + channel.id,
+                  })),
+                ]}
+              />
+            </div>
+          </section>
+          <section className="rounded-3xl border border-white/10 bg-slate-950/80 p-4 sm:p-5">
+            <div>
               <h2 className="text-lg font-black text-white">Temporary voice channels</h2>
               <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-400">Members who join the selected voice channel receive a private temporary channel in the same category. The selected channel&apos;s category is also where authorized members create channels with <code>/create-vc</code>.</p>
             </div>
@@ -843,7 +866,7 @@ export function DiscordLevelingSettings() {
           <section className="rounded-3xl border border-white/10 bg-slate-950/80 p-4 sm:p-5">
             <div>
               <h2 className="text-lg font-black text-white">Message activity logs</h2>
-              <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-400">Choose where deleted and edited member messages are posted. Bot messages are never logged. KnowLeague keeps message text only in its bounded in-memory cache, never in Supabase; logs can include messages sent within the prior hour.</p>
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-400">Choose where deleted and edited member messages are posted. Bot messages are never logged. Logs can show text, image and GIF previews, and file links from member messages cached in the past hour. Media previews depend on the original links remaining available.</p>
             </div>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <AppSelectMenu

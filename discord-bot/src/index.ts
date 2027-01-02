@@ -19,6 +19,9 @@ import { startDiscordFishingScheduler } from './fishing.js';
 import { startMiningWebsitePanelDeliveryScheduler } from './mining-website-panels.js';
 import { startDiscordMiningTopRoleScheduler } from './mining.js';
 import { startDiscordSkindleShareScheduler } from './skindle-shares.js';
+import { forgetEventChannel, forgetEventMessages, handleEventReaction, startEventPanels } from './event-signups.js';
+import { invalidateMemberSnapshot } from './guild-members.js';
+import { startMemberCounter } from './member-counter.js';
 import { reconcileStackedRewards } from './level-rewards.js';
 import { handleDisboardBump, restoreDisboardBumpReminder, startDisboardBumpReconciliation, stopDisboardBumpReminder } from './disboard.js';
 import { rememberDiscordMemberBan } from './audit-log-reasons.js';
@@ -53,7 +56,8 @@ const client = new Client({ intents: [
   // Required for the deliberately narrow snipe, external-expression import, and
   // DISBOARD confirmation flows. See discord-bot/AGENTS.md for retention.
   GatewayIntentBits.MessageContent,
-], partials: [Partials.Channel, Partials.Message, Partials.Reaction] });
+], partials: [Partials.Channel, Partials.Message, Partials.Reaction, Partials.User] });
+let stopMemberCounter: (() => void) | undefined;
 let voiceXpInitialReconciliation: Promise<void> = Promise.resolve();
 
 async function replyWithFailure(interaction: Parameters<typeof handleChatInputCommand>[0] | Parameters<typeof handleButtonInteraction>[0]) {
@@ -76,6 +80,7 @@ async function replyWithFailure(interaction: Parameters<typeof handleChatInputCo
 async function shutdown(signal: NodeJS.Signals) {
   console.info(`Received ${signal}; disconnecting KnowLeague Discord bot.`);
   stopDisboardBumpReminder();
+  stopMemberCounter?.();
   client.destroy();
   await closeLeagueAccountViewerBrowser();
 }
@@ -93,6 +98,8 @@ client.once(Events.ClientReady, (readyClient) => {
   // Completion reconciliation does not depend on the role/channel metadata
   // sync. Start it immediately so a transient sync failure cannot leave an
   // otherwise valid expedition active past its completion time.
+  startEventPanels(config, guild);
+  stopMemberCounter = startMemberCounter(config, guild);
   startDiscordSkinClaimScheduler(config, guild);
   startDiscordSkinCollectionUpkeepScheduler(config);
   startDiscordFishingScheduler(config, guild);
@@ -178,6 +185,8 @@ client.on(Events.MessageDelete, (message) => {
       .catch((error: unknown) => console.error('Discord deleted-message logging failed.', error));
   }
   trackDeletedSnipeMessage(config, message.id);
+  void forgetEventMessages(config, message.guildId, [message.id])
+    .catch((error) => console.error('Event cleanup failed.', error));
 });
 
 client.on(Events.MessageUpdate, (_, message) => {
@@ -199,9 +208,10 @@ client.on(Events.MessageBulkDelete, (messages) => {
   const deletedMessages = [...messages.values()].sort((first, second) => first.createdTimestamp - second.createdTimestamp);
   const guild = client.guilds.cache.get(config.guildId);
   if (guild) {
-    void logDiscordBulkMessageDeletion(config, guild, deletedMessages
-      .filter((message) => message.guildId === config.guildId)
-      .map((message) => message.id))
+    const ids = deletedMessages.filter((message) => message.guildId === config.guildId).map((message) => message.id);
+    void forgetEventMessages(config, guild.id, ids)
+      .catch((error) => console.error('Bulk event cleanup failed.', error));
+    void logDiscordBulkMessageDeletion(config, guild, ids)
       .catch((error: unknown) => console.error('Discord bulk-message logging failed.', error));
   }
   for (const message of deletedMessages) {
@@ -210,12 +220,26 @@ client.on(Events.MessageBulkDelete, (messages) => {
   }
 });
 
-client.on(Events.MessageReactionAdd, (reaction, user) => {
-  if (reaction.message.guildId !== config.guildId) {
-    return;
-  }
-  void handleSkinClaimReaction(config, reaction, user)
-    .catch((error: unknown) => console.error('Discord skin-claim reaction failed.', error));
+client.on(Events.MessageReactionAdd, (reaction, user, { burst }) => {
+  if (reaction.message.guildId !== config.guildId || user.bot) return;
+  void handleEventReaction(config, { action: 'add', reaction, user, burst })
+    .then((handled) => handled ? undefined : handleSkinClaimReaction(config, reaction, user))
+    .catch((error: unknown) => console.error('Discord reaction processing failed.', error));
+});
+
+client.on(Events.MessageReactionRemove, (reaction, user, { burst }) => {
+  void handleEventReaction(config, { action: 'remove', reaction, user, burst })
+    .catch((error) => console.error('Event reaction removal failed.', error));
+});
+
+client.on(Events.MessageReactionRemoveEmoji, (reaction) => {
+  void handleEventReaction(config, { action: 'clearEmoji', reaction })
+    .catch((error) => console.error('Event emoji removal failed.', error));
+});
+
+client.on(Events.MessageReactionRemoveAll, (message) => {
+  void handleEventReaction(config, { action: 'clear', message })
+    .catch((error) => console.error('Event reaction reset failed.', error));
 });
 
 client.on(Events.VoiceStateUpdate, (oldState, newState) => {
@@ -247,6 +271,7 @@ client.on(Events.GuildMemberRemove, (member) => {
     return;
   }
 
+  invalidateMemberSnapshot(member.guild);
   void clearSkinCollection(config, member.id)
     .catch((error: unknown) => console.error('Discord member collection cleanup failed.', error));
   void handleDiscordMemberLeave(config, member)
@@ -263,6 +288,7 @@ client.on(Events.GuildMemberRemove, (member) => {
 
 client.on(Events.GuildMemberAdd, (member) => {
   if (member.guild.id !== config.guildId) return;
+  invalidateMemberSnapshot(member.guild);
   const sourceResolution = resolveDiscordJoinSource(config, member);
   void (async () => {
     let announcements = null;
@@ -278,6 +304,11 @@ client.on(Events.GuildMemberAdd, (member) => {
     await completeDiscordMemberJoin(config, member, source, announcements);
   })()
     .catch((error: unknown) => console.error('Discord member join processing failed.', error));
+});
+
+client.on(Events.GuildMemberUpdate, (previous, member) => {
+  if (member.guild.id !== config.guildId) return;
+  if (previous.premiumSinceTimestamp !== member.premiumSinceTimestamp) invalidateMemberSnapshot(member.guild);
 });
 
 client.on(Events.InviteCreate, (invite) => {
@@ -331,6 +362,8 @@ client.on(Events.ChannelUpdate, (_, channel) => {
 client.on(Events.ChannelDelete, (channel) => {
   if (!('guild' in channel)) return;
   syncGuildChannelsOnChange(channel.guild.id);
+  void forgetEventChannel(config, channel.guild.id, channel.id)
+    .catch((error) => console.error('Event channel cleanup failed.', error));
   void forgetDiscordTemporaryVoiceChannel(config, channel.id)
     .catch((error: unknown) => console.error('Discord temporary voice-channel cleanup failed.', error));
 });

@@ -1,7 +1,8 @@
-import type { Message } from 'discord.js';
+import { EmbedBuilder, escapeMarkdown, type Message } from 'discord.js';
 import type { DiscordBotConfig } from './config.js';
 
 export type SnipedAttachment = {
+  id?: string;
   isImage: boolean;
   name: string;
   url: string;
@@ -19,6 +20,7 @@ type TrackedMessage = SnipedMessage & {
   authorAvatarUrl: string;
   authorId: string;
   authorIsBot: boolean;
+  authorUsername: string;
   channelId: string;
   guildId: string;
   expiresAt: number;
@@ -38,6 +40,30 @@ function isImageAttachment(contentType: string | null, name: string | null) {
     || /\.(avif|gif|jpe?g|png|webp)$/i.test(name ?? '');
 }
 
+export function snapshotAttachments(message: Message): SnipedAttachment[] {
+  const attachments: SnipedAttachment[] = [...message.attachments.values()].slice(0, 3).map((attachment) => ({
+    id: attachment.id,
+    isImage: isImageAttachment(attachment.contentType, attachment.name),
+    name: attachment.name ?? 'Attachment',
+    url: attachment.url,
+  }));
+
+  // Discord adds link previews in a later message update. Keep only the
+  // supplied image URLs, without fetching links or storing media files.
+  for (const embed of message.embeds) {
+    if (attachments.length >= 3) break;
+    const kind = embed.data.type;
+    if (kind !== 'image' && kind !== 'gifv') continue;
+    const video = embed.video?.url;
+    const url = video && /\.gif(?:[?#]|$)/i.test(video)
+      ? video
+      : embed.image?.url ?? embed.thumbnail?.url ?? (kind === 'image' ? embed.url : null);
+    if (!url || url.length > 2048 || !/^https:\/\//i.test(url) || attachments.some((entry) => entry.url === url)) continue;
+    attachments.push({ isImage: true, name: 'Linked image', url });
+  }
+  return attachments;
+}
+
 function pruneExpiredMessages(now: number) {
   for (const [messageId, tracked] of trackedMessagesById) {
     if (tracked.expiresAt <= now) trackedMessagesById.delete(messageId);
@@ -55,15 +81,12 @@ export function trackSnipeMessage(config: DiscordBotConfig, message: Message) {
   const now = Date.now();
   pruneExpiredMessages(now);
   trackedMessagesById.set(message.id, {
-    attachments: [...message.attachments.values()].slice(0, 3).map((attachment) => ({
-      isImage: isImageAttachment(attachment.contentType, attachment.name),
-      name: attachment.name ?? 'Attachment',
-      url: attachment.url,
-    })),
+    attachments: snapshotAttachments(message),
     authorAvatarUrl: message.author.displayAvatarURL({ extension: 'png', size: 128 }),
     authorDisplayName: message.member?.displayName ?? message.author.globalName ?? message.author.username,
     authorId: message.author.id,
     authorIsBot: message.author.bot,
+    authorUsername: message.author.username,
     channelId: message.channelId,
     content: message.content,
     deletedAt: 0,
@@ -131,15 +154,31 @@ function truncate(value: string, maximumLength: number) {
   return value.length <= maximumLength ? value : `${value.slice(0, maximumLength - 3)}...`;
 }
 
+export function formatAttachmentLinks(attachments: readonly SnipedAttachment[]) {
+  return attachments.filter((attachment) => !attachment.isImage)
+    .map(({ name, url }) => `[${escapeMarkdown(truncate(name, 80))}](${url})`)
+    .join('\n');
+}
+
+export function withMessageImages(panel: EmbedBuilder, attachments: readonly SnipedAttachment[]) {
+  const images = getSnipeImageAttachments({ attachments });
+  if (images[0]) panel.setImage(images[0].url);
+  return [
+    panel,
+    ...images.slice(1).map((attachment, index) => new EmbedBuilder()
+      .setColor(panel.data.color ?? 0x64748B)
+      .setTitle(`Image attachment ${index + 2}`)
+      .setImage(attachment.url)),
+  ];
+}
+
 export function formatSnipedMessage(sniped: SnipedMessage) {
   const content = sniped.content.trim() ? truncate(sniped.content, 2_200) : '_No text content._';
-  const nonImageAttachments = sniped.attachments.filter((attachment) => !attachment.isImage);
-  const attachmentLines = nonImageAttachments.length > 0
-    ? `\n\n**Attachments**\n${nonImageAttachments.map((attachment) => `[${truncate(attachment.name, 80)}](${attachment.url})`).join('\n')}`
-    : '';
+  const links = formatAttachmentLinks(sniped.attachments);
+  const attachmentLines = links ? `\n\n**Attachments**\n${links}` : '';
   return truncate(`**${truncate(sniped.authorDisplayName, 120)}**\n${content}${attachmentLines}`, 4_000);
 }
 
-export function getSnipeImageAttachments(sniped: SnipedMessage) {
+export function getSnipeImageAttachments(sniped: Pick<SnipedMessage, 'attachments'>) {
   return sniped.attachments.filter((attachment) => attachment.isImage);
 }

@@ -21,6 +21,7 @@ can be used in any channel where that member may use application commands.
 /riftbound open | No
 /riftbound inventory | No
 /help | No
+/event-create event-name [event-description] [event-date] [priority-roles] | No
 /join-placement [member] [position] | No
 /join-placement-list | No
 /dice-roll upper-limit | No

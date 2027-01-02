@@ -358,6 +358,26 @@ export const commandDefinitions = [
     .setName('profile')
     .setDescription('View your linked KnowLeague profile.'),
   new SlashCommandBuilder()
+    .setName('event-create')
+    .setDescription('Post an event with an ordered reaction signup list.')
+    .addStringOption((option) => option
+      .setName('event-name')
+      .setDescription('Name of your event.')
+      .setMaxLength(100)
+      .setRequired(true))
+    .addStringOption((option) => option
+      .setName('event-description')
+      .setDescription('Details to show on the event panel.')
+      .setMaxLength(1500))
+    .addStringOption((option) => option
+      .setName('event-date')
+      .setDescription('When the event takes place, in your own words. For example, Friday after dinner or TBD.')
+      .setMaxLength(160))
+    .addStringOption((option) => option
+      .setName('priority-roles')
+      .setDescription('Role mentions or IDs separated by spaces, or comma-separated role names. Any matching role counts.')
+      .setMaxLength(1000)),
+  new SlashCommandBuilder()
     .setName('join-placement')
     .setDescription('Find your join position, look up a member, or see who joined at a given number.')
     .addUserOption((option) => option

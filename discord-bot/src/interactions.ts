@@ -1,5 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { ButtonBuilder, ButtonStyle, EmbedBuilder, escapeMarkdown, MessageFlags, PermissionFlagsBits, type ButtonInteraction, type ChatInputCommandInteraction, type Guild, type GuildMember, type Message } from 'discord.js';
+import { handleEventCreate } from './event-create.js';
+import { handleEventPage } from './event-signups.js';
 import { handleJoinPlacementButton, handleJoinPlacementCommand } from './join-placement.js';
 import type { DiscordBotConfig } from './config.js';
 import {
@@ -1213,6 +1215,7 @@ function helpFields(tab: HelpTab): HelpField[] {
     { name: '/help', value: 'Open this command guide.' },
     { name: '/rc', value: 'Repeat your most recent slash command with the same options.' },
     { name: '/link, /profile', value: 'Link your Discord account to KnowLeague or open your linked public profile.' },
+    { name: '/event-create event-name [event-description] [event-date] [priority-roles]', value: 'Post a signup panel. React to join and remove your reactions to leave. Priority roles go first.' },
     { name: '/join-placement [member] [position]', value: 'Find your join position, another member’s position, or the member at a given number.' },
     { name: '/join-placement-list', value: 'Page through current members in join order with chat levels and dates.' },
     { name: '/dice-roll upper-limit', value: 'Roll a random number from 1 through the chosen upper limit.' },
@@ -5322,6 +5325,7 @@ async function handleRiftboundMockButtonInteraction(interaction: ButtonInteracti
 
 export async function handleButtonInteraction(interaction: ButtonInteraction, config: DiscordBotConfig) {
   if (interaction.guildId !== config.guildId) return;
+  if (await handleEventPage(interaction, config)) return;
   if (await handleJoinPlacementButton(interaction, config)) return;
   if (await handleHelpButtonInteraction(interaction)) return;
   if (await handleRiftboundMockButtonInteraction(interaction, config)) return;
@@ -5514,6 +5518,11 @@ export async function handleChatInputCommand(
 
   if (interaction.commandName === 'knowbucks') {
     await handleKnowBucksCommand(interaction, config);
+    return;
+  }
+
+  if (interaction.commandName === 'event-create') {
+    await handleEventCreate(interaction, config);
     return;
   }
 
